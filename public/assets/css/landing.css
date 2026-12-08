@@ -357,6 +357,7 @@
         inset: 0;
         width: 100%;
         height: 100%;
+        max-width: none;
         display: none;
         z-index: 1;
         object-fit: cover;
@@ -369,12 +370,18 @@
       }
 
       .ar-stage.xr-running #camerafeed { display: block; }
-      .ar-stage.xr-running > .d-flex,
-      .ar-stage.xr-running #arCardSurface,
-      .ar-stage.xr-running .ar-hologram { position: relative; z-index: 3; }
+      .ar-stage.xr-running { display: block; }
+      .ar-stage.xr-running > .d-flex { display: none !important; }
       .ar-stage.xr-running #arCardSurface,
       .ar-stage.xr-running .ar-hologram { display: none; }
-      .ar-stage.xr-running > .d-flex { color: #fff; }
+
+      .ar-stage.xr-running #camerafeed {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+      }
 
       .ar-card-surface {
         width: 100%;

@@ -137,6 +137,36 @@
         const cameraCanvas = document.getElementById("camerafeed");
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
+        let xrStageResizeObserver = null;
+
+        function syncXrCanvasSize() {
+          if (!arStage.classList.contains("xr-running")) return;
+          const { width, height } = arStage.getBoundingClientRect();
+          if (!width || !height) return;
+          cameraCanvas.style.setProperty("position", "absolute", "important");
+          cameraCanvas.style.setProperty("inset", "0", "important");
+          cameraCanvas.style.setProperty("width", width + "px", "important");
+          cameraCanvas.style.setProperty("height", height + "px", "important");
+        }
+
+        function watchXrStageSize() {
+          if (window.ResizeObserver) {
+            xrStageResizeObserver = new ResizeObserver(syncXrCanvasSize);
+            xrStageResizeObserver.observe(arStage);
+          } else {
+            window.addEventListener("resize", syncXrCanvasSize);
+          }
+          window.visualViewport?.addEventListener("resize", syncXrCanvasSize);
+          requestAnimationFrame(syncXrCanvasSize);
+        }
+
+        function stopWatchingXrStageSize() {
+          xrStageResizeObserver?.disconnect();
+          xrStageResizeObserver = null;
+          window.removeEventListener("resize", syncXrCanvasSize);
+          window.visualViewport?.removeEventListener("resize", syncXrCanvasSize);
+          ["position", "inset", "width", "height"].forEach((property) => cameraCanvas.style.removeProperty(property));
+        }
 
         function setArMode(active) {
           isArActive = active;
@@ -454,9 +484,11 @@
                 {
                   name: "kartaar-world-card",
                   onStart: () => {
+                    requestAnimationFrame(syncXrCanvasSize);
                     createWorldCard();
                     setXrStatus("SLAM berjalan. Gerakkan HP perlahan untuk memetakan ruang; kartu ditempatkan di depan posisi awal kamera.");
                   },
+                  onCanvasSizeChange: () => requestAnimationFrame(syncXrCanvasSize),
                   onUpdate: ({ processCpuResult }) => {
                     animateWorldEffects();
                     const reality = processCpuResult && processCpuResult.reality;
@@ -479,6 +511,7 @@
             });
             xrRunning = true;
             arStage.classList.add("xr-running");
+            watchXrStageSize();
             cameraTestBtn.disabled = false;
             cameraTestBtn.textContent = "Hentikan AR";
             toggleArBtn.textContent = "SLAM AR Aktif";
@@ -496,6 +529,7 @@
           if (!xrRunning) return;
           disposeWorldCard();
           try { window.XR8?.stop?.(); } catch (_) {}
+          stopWatchingXrStageSize();
           xrAnimatedObjects.length = 0;
           xrRunning = false;
           arStage.classList.remove("xr-running");
