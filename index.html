@@ -659,7 +659,7 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
               <div class="d-flex flex-wrap gap-2">
                 <button type="button" id="toggleArBtn" class="btn btn-accent">
-                  Mulai SLAM AR
+                  Mulai AR
                 </button>
                 <button type="button" id="cameraTestBtn" class="btn btn-outline-clean" disabled>
                   Hentikan AR
@@ -672,12 +672,8 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <div class="col-lg-7">
               <div id="arStage" class="ar-stage">
-                <canvas id="camerafeed" aria-label="Tampilan kamera KartaAR dengan pelacakan ruang 8th Wall"></canvas>
-                <div id="arCameraNotice" class="small text-center" role="status" aria-live="polite" style="position:absolute;z-index:4;top:12px;left:12px;right:12px;background:rgba(15,23,42,.82);color:white;padding:8px;border-radius:8px">Siap memulai 8th Wall World Tracking (SLAM). Gunakan browser HP melalui HTTPS atau localhost.</div>
-                <div class="d-flex justify-content-between align-items-center w-100 mb-3 px-2">
-                  <span class="meta-line" id="arModeLabel">Tampilan Kartu Fisik / Link</span>
-                  <span class="font-mono-num small text-muted" id="arPresetCode">FORMAT: INTERACTIVE-GIFT</span>
-                </div>
+                <canvas id="camerafeed" aria-label="Tampilan kamera AR KartaAR"></canvas>
+                <div id="arCameraNotice" class="small text-center d-none" role="status" aria-live="polite" style="position:absolute;z-index:4;top:12px;left:12px;right:12px;background:rgba(15,23,42,.82);color:white;padding:8px;border-radius:8px"></div>
 
                 <!-- 3D Pop-up Hologram Layer -->
                 <div class="ar-hologram" aria-live="polite">

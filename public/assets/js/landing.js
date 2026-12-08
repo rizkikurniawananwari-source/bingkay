@@ -4,7 +4,6 @@
             title: "Interactive Gift AR",
             price: 38000,
             tag: "Interactive Gift · PIN & Kejutan Berlapis",
-            code: "FORMAT: INTERACTIVE-GIFT",
             caption: "PIN Terbuka · Konfeti 3D & Musik Latar Aktif",
             sub: "Dilengkapi halaman sambutan, galeri foto, dan surat digital",
             defaultMessage:
@@ -18,7 +17,6 @@
             title: "Songs For You AR",
             price: 38000,
             tag: "Songs For You · Album Musik & Polaroid",
-            code: "FORMAT: SONGS-FOR-YOU",
             caption: "Piringan Hitam 3D Berputar · Words From My Heart",
             sub: "Lagu kenangan kita langsung diputar saat kartu dibuka",
             defaultMessage:
@@ -32,7 +30,6 @@
             title: "Couple Receipt AR",
             price: 29000,
             tag: "Couple Receipt · Struk Momen Spesial",
-            code: "FORMAT: COUPLE-RECEIPT",
             caption: "Struk Kenangan 3D Melayang di Layar",
             sub: "Kado santai & lucu dalam format struk belanja pribadi",
             defaultMessage:
@@ -46,7 +43,6 @@
             title: "Memory Map AR",
             price: 45000,
             tag: "Memory Map · Timeline Perjalanan",
-            code: "FORMAT: MEMORY-MAP",
             caption: "Lorong Kenangan 3D & Catatan Suara Aktif",
             sub: "Cocok untuk merayakan anniversary dan kejutan jarak jauh",
             defaultMessage:
@@ -60,7 +56,6 @@
             title: "Sorry Note AR",
             price: 29000,
             tag: "Sorry Note · Surat Permintaan Maaf",
-            code: "FORMAT: SORRY-NOTE",
             caption: "Kelopak Bunga 3D & Musik Tenang Aktif",
             sub: "Sampaikan maaf yang tulus dengan alur cerita yang lembut",
             defaultMessage:
@@ -74,7 +69,6 @@
             title: "Narra — Birthday Gift AR",
             price: 35000,
             tag: "Narra Series · Birthday Gift AR",
-            code: "FORMAT: NARRA-BIRTHDAY",
             caption: "Kue Ulang Tahun 3D & Lilin Menyala",
             sub: "Musik ceria dan konfeti ikut muncul di layar HP",
             defaultMessage:
@@ -87,7 +81,6 @@
             title: "Narra — Graduation AR",
             price: 35000,
             tag: "Narra Series · Graduation AR",
-            code: "FORMAT: NARRA-GRADUATION",
             caption: "Topi Toga 3D & Bingkai Foto Wisudawan",
             sub: "Pas untuk ditempel di buket bunga atau kado kelulusan",
             defaultMessage:
@@ -100,7 +93,6 @@
             title: "Narra — Klasik & Festive AR",
             price: 38000,
             tag: "Narra Series · Klasik, Hampers & Hari Raya",
-            code: "FORMAT: NARRA-FESTIVE",
             caption: "Bunga & Lentera 3D · Siap Tempel QR Hampers",
             sub: "Cocok untuk Hari Raya, Natal, atau ucapan terima kasih toko",
             defaultMessage:
@@ -117,8 +109,6 @@
         const toggleArBtn = document.getElementById("toggleArBtn");
         const orderFromDemoBtn = document.getElementById("orderFromDemoBtn");
         const arStage = document.getElementById("arStage");
-        const arModeLabel = document.getElementById("arModeLabel");
-        const arPresetCode = document.getElementById("arPresetCode");
         const arVisualIcon = document.getElementById("arVisualIcon");
         const arVisualCaption = document.getElementById("arVisualCaption");
         const arVisualSub = document.getElementById("arVisualSub");
@@ -171,16 +161,13 @@
         function setArMode(active) {
           isArActive = active;
           arStage.classList.toggle("is-ar-active", active && !xrRunning);
-          toggleArBtn.textContent = xrRunning ? "SLAM AR Aktif" : "Mulai SLAM AR";
-          arModeLabel.textContent = xrRunning
-            ? "8th Wall World Tracking · SLAM aktif"
-            : (active ? "Preview desain kartu · belum masuk kamera" : "Tampilan Kartu Fisik / Link");
+          toggleArBtn.textContent = xrRunning ? "AR Aktif" : "Mulai AR";
         }
 
         function setXrStatus(message, isError = false) {
           cameraNotice.textContent = message;
           cameraNotice.style.background = isError ? "rgba(153,27,27,.92)" : "rgba(15,23,42,.82)";
-          cameraNotice.classList.remove("d-none");
+          cameraNotice.classList.toggle("d-none", xrRunning && !isError);
         }
 
         const arThemes = {
@@ -200,7 +187,6 @@
           previewTag.textContent = preset.title;
           previewHeadline.textContent = "Untuk " + (demoRecipient.value.trim() || "Sahabat Spesial");
           previewBody.textContent = demoMessage.value.trim() || preset.defaultMessage;
-          arPresetCode.textContent = preset.code;
           arVisualIcon.innerHTML = preset.iconSvg;
           arVisualCaption.textContent = preset.caption;
           arVisualSub.textContent = preset.sub;
@@ -253,7 +239,7 @@
         function createWorldCard() {
           const THREE = window.THREE;
           const { scene, camera } = XR8.Threejs.xrScene();
-          if (!scene || !camera) throw new Error("Scene Three.js 8th Wall belum siap.");
+          if (!scene || !camera) throw new Error("Scene AR belum siap.");
 
           xrCardGroup = new THREE.Group();
           const cardCanvas = document.createElement("canvas");
@@ -450,7 +436,7 @@
         function onXrLoaded() {
           if (!window.XR8 || window.__kartaarXrLoaded) return;
           window.__kartaarXrLoaded = true;
-          setXrStatus("Engine 8th Wall siap. Tekan 'Mulai SLAM AR' untuk membuka kamera belakang.");
+          cameraNotice.classList.add("d-none");
         }
 
         window.addEventListener("xrloaded", onXrLoaded);
@@ -463,7 +449,7 @@
             return;
           }
           if (!window.XR8) {
-            setXrStatus("Memuat 8th Wall Engine dan modul SLAM. Periksa koneksi internet lalu coba lagi.", true);
+            setXrStatus("Pengalaman AR masih dimuat. Coba lagi sebentar.");
             return;
           }
           if (!window.THREE) {
@@ -486,17 +472,11 @@
                   onStart: () => {
                     requestAnimationFrame(syncXrCanvasSize);
                     createWorldCard();
-                    setXrStatus("SLAM berjalan. Gerakkan HP perlahan untuk memetakan ruang; kartu ditempatkan di depan posisi awal kamera.");
+                    cameraNotice.classList.add("d-none");
                   },
                   onCanvasSizeChange: () => requestAnimationFrame(syncXrCanvasSize),
-                  onUpdate: ({ processCpuResult }) => {
+                  onUpdate: () => {
                     animateWorldEffects();
-                    const reality = processCpuResult && processCpuResult.reality;
-                    if (reality && reality.trackingStatus === "NORMAL") {
-                      cameraNotice.textContent = "World Tracking: NORMAL · Kartu terkunci di ruang nyata";
-                    } else if (reality) {
-                      cameraNotice.textContent = "Mencari fitur ruang… gerakkan kamera perlahan dan arahkan ke area bertekstur.";
-                    }
                   },
                   onException: (error) => setXrStatus("Kesalahan engine AR: " + (error?.message || "tidak diketahui"), true),
                 },
@@ -514,8 +494,7 @@
             watchXrStageSize();
             cameraTestBtn.disabled = false;
             cameraTestBtn.textContent = "Hentikan AR";
-            toggleArBtn.textContent = "SLAM AR Aktif";
-            arModeLabel.textContent = "8th Wall World Tracking · SLAM";
+            toggleArBtn.textContent = "AR Aktif";
           } catch (error) {
             setXrStatus("Gagal memulai AR: " + (error?.message || "Periksa izin kamera/perangkat."), true);
             try { window.XR8?.stop?.(); } catch (_) {}
@@ -534,8 +513,8 @@
           xrRunning = false;
           arStage.classList.remove("xr-running");
           cameraTestBtn.textContent = "Hentikan AR";
+          cameraNotice.classList.add("d-none");
           setArMode(false);
-          setXrStatus("Sesi AR dihentikan. Tekan 'Mulai SLAM AR' untuk mencoba lagi.");
         }
 
         demoCategory.addEventListener("change", () => renderDemoPreview(true));
