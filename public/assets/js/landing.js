@@ -458,7 +458,7 @@
           }
           xrStarting = true;
           toggleArBtn.disabled = true;
-          setXrStatus("Meminta izin kamera dan menginisialisasi World Tracking…");
+          setXrStatus("Meminta izin kamera dan menyiapkan AR…");
           try {
             const XR8 = window.XR8;
             XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
