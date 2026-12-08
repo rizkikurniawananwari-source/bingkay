@@ -33,3 +33,15 @@ Prototype ini memuat chunk binary melalui jsDelivr CDN; untuk deployment produks
 - Jika kamera ditolak, izinkan akses kamera untuk situs.
 - World Tracking memakai kamera belakang dan hanya berjalan pada perangkat mobile/headset yang didukung.
 - Untuk melihat kartu, arahkan kamera ke lingkungan dengan tekstur/fitur visual dan gerakkan HP perlahan.
+
+## Demo SLAM mobil
+
+- Dari demo utama, buka AR BYD atau AR Wuling untuk memuat model kendaraan ke ruang nyata melalui World Tracking.
+- Model GLB dimuat dari https://media.nganten.id/GLB/; demo membutuhkan HTTPS, izin kamera, perangkat mobile yang mendukung SLAM, dan koneksi internet.
+- Engine 8th Wall dan modul SLAM dimuat dari jsDelivr sesuai halaman undangan mobil Nganten.
+
+## Deploy gratis ke GitHub Pages
+
+Setiap push ke branch `main` akan membangun Vite dan menerbitkan `dist/` melalui GitHub Actions. Setelah workflow pertama selesai, URL project site adalah `https://rizkikurniawananwari-source.github.io/bingkay/`.
+
+Pada repository GitHub, buka **Settings → Pages** dan pilih **GitHub Actions** sebagai source. GitHub Pages tersedia gratis jika repository publik. Halaman, panel, dan demo AR dipublikasikan secara publik.

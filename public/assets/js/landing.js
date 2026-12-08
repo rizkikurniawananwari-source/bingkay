@@ -452,7 +452,7 @@
             method,
             status: "pending",
             createdAt: new Date().toISOString(),
-            link: location.origin + "/customer-panel.html?card=" + encodeURIComponent(randomCode)
+            link: new URL("./customer-panel.html", location.href).href + "?card=" + encodeURIComponent(randomCode)
           };
           const orders = JSON.parse(localStorage.getItem("kartaar.orders") || "[]");
           orders.unshift(order);

@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+    <meta name="theme-color" content="#061a2b">
+    <title>AR Mobil 3D | KartaAR</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="preconnect" href="https://media.nganten.id" crossorigin>
+    <script src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js" async crossorigin="anonymous" data-preload-chunks="slam"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@8thwall/xrextras@1/dist/xrextras.js" defer crossorigin="anonymous"></script>
+    <script type="importmap">
+        {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}
+    </script>
+    <style>
+        *{box-sizing:border-box}html,body{position:fixed;inset:0;margin:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#061a2b;color:#fff;font:600 13px system-ui,-apple-system,sans-serif;touch-action:none}
+        #camerafeed{position:fixed;z-index:0;inset:0;display:block;width:100vw!important;height:100vh!important;height:100dvh!important;margin:0;padding:0;border:0;touch-action:none}
+        #previewCanvas{position:fixed;z-index:1;inset:0;display:block;width:100vw!important;height:100vh!important;height:100dvh!important;touch-action:none;cursor:grab}
+        #previewCanvas:active{cursor:grabbing}
+        .top{position:fixed;z-index:20;top:0;left:0;right:0;padding:max(16px,env(safe-area-inset-top)) 16px 0;display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none}
+        .back,.brand{pointer-events:auto}.back{border:1px solid #fff;border-radius:999px;background:#fffffff0;color:#082334;padding:10px 14px;font:800 12px system-ui;cursor:pointer}.brand{text-align:right;font-size:12px;font-weight:850;text-shadow:0 2px 12px #081c29}.brand small{display:block;margin-top:3px;opacity:.8;font-size:9px;font-weight:600;letter-spacing:.08em}
+        .loading-overlay{position:fixed;z-index:25;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at center,#092842 0%,#031422 100%);transition:opacity .35s ease,visibility .35s ease}
+        .loading-overlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+        .spinner{width:42px;height:42px;border:3.5px solid rgba(255,255,255,.16);border-top-color:#38bdf8;border-radius:50%;animation:spin .85s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        .loading-text{font-size:14px;font-weight:700;color:#f8fafc;letter-spacing:.02em}
+        .loading-subtext{font-size:11px;color:#94a3b8;text-align:center;max-width:280px}
+        .ng-car-prompt{position:fixed;z-index:15;top:48%;left:50%;width:44px;height:50px;transform:translate3d(-50%,-50%,0);opacity:0;pointer-events:none;transition:opacity .35s ease;will-change:transform,opacity;filter:drop-shadow(0 4px 10px rgba(0,8,18,.5))}
+        .ng-car-prompt.visible{opacity:.95}
+        .ng-car-prompt svg{display:block;width:100%;height:100%;overflow:visible}
+        .preview-bar{position:fixed;z-index:22;bottom:0;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(to top,#061728e6 0,#06172880 65%,transparent 100%);pointer-events:auto;opacity:0;transition:opacity .35s ease}
+        .preview-bar.visible{opacity:1}
+        .preview-tip{font-size:10.5px;color:#94a3b8;text-align:center}
+        .primary{min-width:220px;padding:15px 24px;border:0;border-radius:999px;background:#fff;color:#092234;font:800 13px system-ui;box-shadow:0 11px 35px #00142280;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+        .bottom{position:fixed;z-index:24;right:0;bottom:0;left:0;display:none;flex-direction:column;align-items:center;gap:10px;padding:28px 16px max(18px,env(safe-area-inset-bottom));background:linear-gradient(to top,#061728b8 0,transparent 100%);pointer-events:none}.bottom.ready{display:flex}.hint{max-width:calc(100vw - 32px);overflow:hidden;text-align:center;color:#f8fbff;font-size:11px;font-weight:550;line-height:1.3;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 12px #020b14}.actions{display:grid;width:min(100%,360px);height:56px;grid-template-columns:52px 42px minmax(112px,1fr) 42px 52px;align-items:stretch;border:1px solid #d8e9f044;border-radius:16px;background:#071b2bd9;box-shadow:0 14px 35px #0009,inset 0 1px 0 #ffffff12;overflow:hidden;pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}.actions button{display:grid;min-width:0;height:100%;place-items:center;padding:0;border:0;border-right:1px solid #d8e9f026;background:transparent;color:#f6fbff;cursor:pointer;-webkit-tap-highlight-color:transparent}.actions button:last-child{border-right:0}.actions button:active{background:#ffffff16}.actions button:disabled{cursor:not-allowed;opacity:.38}.actions svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.actions .step svg{width:18px;height:18px;stroke-width:2}.actions .place{margin:6px;border:0;border-radius:11px;background:linear-gradient(145deg,#1781ee,#095dcc);box-shadow:0 6px 18px #0066d94d;color:#fff;font:750 12px/1 system-ui}.actions .place:active{background:linear-gradient(145deg,#0f70d5,#084ea9)}.actions .place:disabled{background:#31506b;box-shadow:none}
+        @media(max-width:340px){.bottom{padding-right:12px;padding-left:12px}.actions{grid-template-columns:46px 38px minmax(98px,1fr) 38px 46px}.actions .place{font-size:11px}}
+        .toast{position:fixed;z-index:31;top:20%;left:50%;display:none;max-width:90%;transform:translateX(-50%);border:1px solid #ffffff42;border-radius:18px;background:#092238e6;padding:10px 17px;text-align:center;font-size:11px;pointer-events:none;backdrop-filter:blur(12px)}.toast.visible{display:block}
+    </style>
+</head>
+<body>
+    <canvas id="previewCanvas" aria-label="3D model interactive preview"></canvas>
+    <canvas id="camerafeed" style="display:none;" aria-label="Augmented reality camera"></canvas>
+    <div class="top">
+        <button type="button" class="back" id="backBtn">← Kembali</button>
+        <div class="brand"><span id="brandName">3D EXPERIENCE</span></div>
+    </div>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner" id="loadingSpinner"></div>
+        <div class="loading-text" id="loadingText">Memuat Model 3D…</div>
+        <div class="loading-subtext" id="startStatus">Mengunduh aset visual</div>
+        <button type="button" id="retryBtn" class="primary" style="display:none;margin-top:14px;padding:12px 24px;min-width:auto;font-size:12px;">Coba Lagi</button>
+    </div>
+    <!-- Hand Swipe Prompt (Identical to Banner) -->
+    <div class="ng-car-prompt" id="carSwipePrompt" aria-hidden="true">
+        <svg viewBox="0 0 40 46" focusable="false" aria-hidden="true">
+            <circle cx="19" cy="13" r="10.5" fill="rgba(235,236,240,0.52)" stroke="rgba(20,24,28,0.84)" stroke-width="1.6"/>
+            <path d="M16.5 34.2V13a2.5 2.5 0 0 1 5 0v10.5a2.2 2.2 0 0 1 4.4 0V25a2.1 2.1 0 0 1 4.2 0v1.5a2 2 0 0 1 4 0V33c0 6-4 10-9.6 10h-5.3c-3 0-5.6-1.5-7.5-4L6.8 32.4a2.3 2.3 0 0 1 3.3-2.8z" fill="#ffffff" stroke="#181b20" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"/>
+        </svg>
+    </div>
+    <!-- Bottom Bar (Mulai AR Mobil) -->
+    <div class="preview-bar" id="previewBottomBar">
+        <button type="button" id="startBtn" class="primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><path d="m21.12 6.4-6-3.46a2 2 0 0 0-2 0l-6 3.46a2 2 0 0 0-1 1.73v6.93a2 2 0 0 0 1 1.73l6 3.46a2 2 0 0 0 2 0l6-3.46a2 2 0 0 0 1-1.73V8.13a2 2 0 0 0-1-1.73z"/><path d="M3.27 6.96 12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></svg>
+            <span>Mulai AR Mobil</span>
+        </button>
+        <small class="preview-tip">Arahkan kamera ke lantai untuk melihat dalam ukuran nyata</small>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="bottom" id="tools">
+        <div class="hint" id="hint">Arahkan ke lantai, lalu ketuk untuk menempatkan mobil</div>
+        <div class="actions" role="group" aria-label="3D model controls">
+            <button type="button" id="rotateLeft" aria-label="Rotate left" disabled>
+                <svg viewBox="0 0 32 26" aria-hidden="true"><path d="m16 3 6 3.5v7L16 17l-6-3.5v-7zM16 10v7m-6-10.5 6 3.5 6-3.5"/><path d="M26 18.5c-4 3.8-15 4.8-21 .4m0 0 1.2-4m-1.2 4 4 .8"/></svg>
+            </button>
+            <button type="button" class="step" id="shrink" aria-label="Make smaller" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg>
+            </button>
+            <button type="button" id="place" class="place" disabled>Place Model</button>
+            <button type="button" class="step" id="grow" aria-label="Make larger" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg>
+            </button>
+            <button type="button" id="rotateRight" aria-label="Rotate right" disabled>
+                <svg viewBox="0 0 32 26" aria-hidden="true"><path d="m16 3 6 3.5v7L16 17l-6-3.5v-7zM16 10v7m-6-10.5 6 3.5 6-3.5"/><path d="M6 18.5c4 3.8 15 4.8 21 .4m0 0-1.2-4m1.2 4-4 .8"/></svg>
+            </button>
+        </div>
+    </div>
+    <script type="module">
+        import * as THREE from 'three';
+        import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+        import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+        import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+
+        window.THREE = THREE;
+        const root = '/';
+        const r2Glb = 'https://media.nganten.id/GLB/';
+        const configs = {
+            atto1: {name: 'BYD ATTO 1', model: r2Glb + 'atto_1.glb', fallback: ''},
+            atto3: {name: 'BYD ATTO 3', model: r2Glb + 'atto_3.glb', fallback: ''},
+            seal: {name: 'BYD SEAL', model: r2Glb + 'seal.glb', fallback: ''},
+            byd: {name: 'BYD ATTO 3', model: r2Glb + 'atto_3.glb', fallback: ''},
+            wuling: {name: 'WULING AIR EV', model: r2Glb + 'wuling-air-ev.glb', fallback: ''},
+            gdl: {
+                name: 'Grand Dharmahusada Lagoon',
+                model: r2Glb + 'unit_GDL.glb',
+                fallback: ''
+            }
+        };
+        const qs = new URLSearchParams(location.search);
+        const requestedBrand = qs.get('brand');
+        const requestedGlb = (qs.get('glb') || '').trim();
+        const requestedTitle = (qs.get('title') || '').trim().slice(0, 80);
+        const requestedLabel = (qs.get('label') || '').trim().slice(0, 80);
+        let customCfg = null;
+        if (requestedGlb) {
+            try {
+                const u = new URL(requestedGlb, location.origin);
+                const allowed = u.hostname === 'media.nganten.id' || u.hostname === location.hostname;
+                if (u.protocol === 'https:' && allowed && !u.username && !u.password && /\.(glb|gltf)$/i.test(u.pathname)) {
+                    customCfg = { name: requestedTitle || '3D AR PRODUCT', model: u.href, fallback: '' };
+                }
+            } catch {}
+        }
+        const cube = qs.get('primitive') === 'cube';
+        const config = cube ? { name: requestedTitle || 'Model 3D' }
+            : customCfg || (Object.prototype.hasOwnProperty.call(configs, requestedBrand) ? configs[requestedBrand] : configs.atto3);
+        const displayName = requestedLabel || config.name;
+        document.title = displayName + ' · View in Your Space';
+        const brandElem = document.getElementById('brandName');
+        if (brandElem) brandElem.textContent = displayName;
+
+        const startBtn = document.getElementById('startBtn');
+        const startStatus = document.getElementById('startStatus');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const loadingText = document.getElementById('loadingText');
+        const retryBtn = document.getElementById('retryBtn');
+        const tools = document.getElementById('tools');
+        const toast = document.getElementById('toast');
+        const hint = document.getElementById('hint');
+        const placeButton = document.getElementById('place');
+        const adjustmentButtons = ['rotateLeft', 'shrink', 'grow', 'rotateRight'].map((id) => document.getElementById(id));
+
+        const MIN_SCALE = 0.08;
+        const MAX_SCALE = 2.2;
+        const MIN_DIST = 0.22;
+        const MAX_DIST = 6.5;
+
+        let xrStarted = false;
+        let modelRoot = null;
+        let arCamera = null;
+        let arRenderer = null;
+        let reticle = null;
+        let reticleValid = false;
+        let reticleSeeded = false;
+        let modelReady = false;
+        let placementMode = true;
+        let hasPlacedOnce = false;
+        let hasCustomScale = false;
+        let isDraggingCar = false;
+        let vehicleScale = 0.45;
+        let targetScale = 0.45;
+        let currentYaw = 0;
+        let targetYaw = 0;
+        let vehicleRadius = 0.55;
+        let vehicleHeight = 0.45;
+        let targetExposure = 0.95;
+        let lastFrameTime = 0;
+
+        // Pre-allocated scratch math objects to avoid per-frame GC stalls.
+        const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const placementRaycaster = new THREE.Raycaster();
+        const placementCenter = new THREE.Vector2(0, -0.12);
+        const pointerNdc = new THREE.Vector2();
+        const scratchHit = new THREE.Vector3();
+        const scratchDir = new THREE.Vector3();
+        const targetPosition = new THREE.Vector3();
+        const reticleTarget = new THREE.Vector3();
+        const dragOffset = new THREE.Vector3();
+        const carHitSphere = new THREE.Sphere();
+
+        const poseState = {
+            ready: false,
+            smoothPos: new THREE.Vector3(),
+            smoothQuat: new THREE.Quaternion(),
+            prevRawPos: new THREE.Vector3(),
+            prevRawQuat: new THREE.Quaternion(),
+            velPos: new THREE.Vector3(),
+            velRot: new THREE.Vector3(),
+            tmpPos: new THREE.Vector3(),
+            tmpRot: new THREE.Vector3(),
+            deltaQuat: new THREE.Quaternion(),
+            invQuat: new THREE.Quaternion()
+        };
+
+        function stopAr() {
+            if (!xrStarted || !window.XR8) return;
+            xrStarted = false;
+            try {
+                XR8.stop();
+                XR8.clearCameraPipelineModules();
+            } catch {}
+        }
+
+        document.getElementById('backBtn').addEventListener('click', () => {
+            stopAr();
+            if (history.length > 1) history.back();
+            else location.assign('./');
+        });
+        window.addEventListener('pagehide', stopAr);
+        document.addEventListener('visibilitychange', () => {
+            if (!xrStarted || !window.XR8) return;
+            poseState.ready = false;
+            lastFrameTime = 0;
+            try {
+                if (document.hidden) XR8.pause();
+                else XR8.resume();
+            } catch {}
+        });
+
+        function say(message) {
+            toast.textContent = message;
+            toast.classList.add('visible');
+            clearTimeout(say.timer);
+            say.timer = setTimeout(() => toast.classList.remove('visible'), 2600);
+        }
+
+        function setYawTowardCamera(angleOffset = 0.26, snap = false) {
+            if (!arCamera) return;
+            scratchDir.copy(arCamera.position).sub(targetPosition);
+            scratchDir.y = 0;
+            if (scratchDir.lengthSq() <= 0.0001) return;
+            const desired = Math.atan2(scratchDir.x, scratchDir.z) + angleOffset;
+            const diff = Math.atan2(Math.sin(desired - currentYaw), Math.cos(desired - currentYaw));
+            targetYaw = currentYaw + diff;
+            if (snap) {
+                currentYaw = targetYaw;
+                if (modelRoot) modelRoot.rotation.y = currentYaw;
+            }
+        }
+
+        function computeAutoScale(distance) {
+            if (!arCamera) return 0.45;
+            const proj = arCamera.projectionMatrix.elements;
+            const tanHalfH = 1 / Math.max(0.5, Math.abs(proj[0] || 1.8));
+            const tanHalfV = 1 / Math.max(0.5, Math.abs(proj[5] || 1.4));
+            const minHalfSpan = distance * Math.min(tanHalfH, tanHalfV);
+            return THREE.MathUtils.clamp((minHalfSpan * 0.5) / vehicleRadius, 0.14, 0.85);
+        }
+
+        function raycastFloor(ndc, outPoint) {
+            if (!arCamera) return false;
+            placementRaycaster.setFromCamera(ndc, arCamera);
+            if (placementRaycaster.ray.direction.dot(groundPlane.normal) > -0.1) return false;
+            if (!placementRaycaster.ray.intersectPlane(groundPlane, outPoint)) return false;
+            const dist = outPoint.distanceTo(arCamera.position);
+            return dist >= MIN_DIST && dist <= MAX_DIST;
+        }
+
+        function enterPlacementMode() {
+            placementMode = true;
+            reticleValid = false;
+            reticleSeeded = false;
+            isDraggingCar = false;
+            if (modelRoot && !hasPlacedOnce) modelRoot.visible = false;
+            if (reticle) reticle.visible = false;
+            placeButton.textContent = 'Place Model';
+            placeButton.disabled = true;
+            adjustmentButtons.forEach((button) => { button.disabled = true; });
+            hint.textContent = 'Aim at floor or table · Tap to place';
+        }
+
+        function placeVehicle(customPoint) {
+            if (!modelReady || !modelRoot || (!reticleValid && !customPoint)) return;
+            const anchorPoint = customPoint || reticleTarget;
+            targetPosition.copy(anchorPoint);
+            targetPosition.y = 0;
+            modelRoot.position.copy(targetPosition);
+
+            if (!hasCustomScale && !hasPlacedOnce) {
+                const dist = arCamera.position.distanceTo(targetPosition);
+                targetScale = computeAutoScale(dist);
+            }
+            if (!hasPlacedOnce) {
+                setYawTowardCamera(0.26, true);
+            }
+            vehicleScale = targetScale * 0.93;
+            modelRoot.scale.setScalar(vehicleScale);
+            modelRoot.visible = true;
+
+            placementMode = false;
+            hasPlacedOnce = true;
+            isDraggingCar = false;
+            if (reticle) reticle.visible = false;
+            placeButton.textContent = 'Reposition';
+            placeButton.disabled = false;
+            adjustmentButtons.forEach((button) => { button.disabled = false; });
+            hint.textContent = 'Drag to move · Swipe to rotate · Pinch to resize';
+            navigator.vibrate?.(12);
+            say('Model placed');
+        }
+
+        function stabilizeCameraPose(camera, dt, hasPose) {
+            if (!hasPose) {
+                poseState.ready = false;
+                return;
+            }
+            const rawP = camera.position;
+            const rawQ = camera.quaternion;
+            if (!poseState.ready) {
+                poseState.smoothPos.copy(rawP);
+                poseState.smoothQuat.copy(rawQ);
+                poseState.prevRawPos.copy(rawP);
+                poseState.prevRawQuat.copy(rawQ);
+                poseState.velPos.set(0, 0, 0);
+                poseState.velRot.set(0, 0, 0);
+                poseState.ready = true;
+                return;
+            }
+
+            const clampedDt = Math.max(0.008, Math.min(0.08, dt || 0.016));
+            const move = poseState.prevRawPos.distanceTo(rawP);
+            const turn = poseState.prevRawQuat.angleTo(rawQ);
+
+            poseState.tmpPos.copy(rawP).sub(poseState.prevRawPos).multiplyScalar(1 / clampedDt);
+            poseState.invQuat.copy(poseState.prevRawQuat).invert();
+            poseState.deltaQuat.copy(rawQ).multiply(poseState.invQuat);
+            if (poseState.deltaQuat.w < 0) {
+                poseState.deltaQuat.set(-poseState.deltaQuat.x, -poseState.deltaQuat.y, -poseState.deltaQuat.z, -poseState.deltaQuat.w);
+            }
+            const halfSin = Math.hypot(poseState.deltaQuat.x, poseState.deltaQuat.y, poseState.deltaQuat.z);
+            const angle = 2 * Math.atan2(halfSin, poseState.deltaQuat.w);
+            poseState.tmpRot.set(poseState.deltaQuat.x, poseState.deltaQuat.y, poseState.deltaQuat.z);
+            if (halfSin > 0.00001) poseState.tmpRot.multiplyScalar(angle / (halfSin * clampedDt));
+            else poseState.tmpRot.set(0, 0, 0);
+
+            poseState.velPos.lerp(poseState.tmpPos, 0.3);
+            poseState.velRot.lerp(poseState.tmpRot, 0.35);
+
+            if (move > 0.4 || turn > 0.45) {
+                poseState.smoothPos.copy(rawP);
+                poseState.smoothQuat.copy(rawQ);
+            } else {
+                const moveCutoff = 1.8 + Math.min(30, poseState.velPos.length() * 22);
+                const turnCutoff = 3.2 + Math.min(35, poseState.velRot.length() * 28);
+                if (poseState.smoothPos.distanceTo(rawP) > 0.0008) {
+                    poseState.smoothPos.lerp(rawP, 1 - Math.exp(-2 * Math.PI * moveCutoff * clampedDt));
+                }
+                if (poseState.smoothQuat.angleTo(rawQ) > 0.0012) {
+                    poseState.smoothQuat.slerp(rawQ, 1 - Math.exp(-2 * Math.PI * turnCutoff * clampedDt));
+                }
+            }
+
+            poseState.prevRawPos.copy(rawP);
+            poseState.prevRawQuat.copy(rawQ);
+            camera.position.copy(poseState.smoothPos);
+            camera.quaternion.copy(poseState.smoothQuat);
+            camera.updateMatrixWorld(true);
+        }
+
+        function createComfortEnvironment(renderer) {
+            const envScene = new THREE.Scene();
+            const domeGeo = new THREE.SphereGeometry(20, 24, 16);
+            const posAttr = domeGeo.attributes.position;
+            const colors = new Float32Array(posAttr.count * 3);
+            const cSky = new THREE.Color(0xf5f1eb);
+            const cHorizon = new THREE.Color(0xd7dee5);
+            const cGround = new THREE.Color(0x706a63);
+            const cTmp = new THREE.Color();
+
+            for (let i = 0; i < posAttr.count; i++) {
+                const ny = THREE.MathUtils.clamp(posAttr.getY(i) / 20, -1, 1);
+                if (ny >= 0) cTmp.copy(cHorizon).lerp(cSky, Math.pow(ny, 0.65));
+                else cTmp.copy(cHorizon).lerp(cGround, Math.pow(-ny, 0.55));
+                colors[i * 3] = cTmp.r;
+                colors[i * 3 + 1] = cTmp.g;
+                colors[i * 3 + 2] = cTmp.b;
+            }
+            domeGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            const domeMat = new THREE.MeshBasicMaterial({vertexColors: true, side: THREE.BackSide});
+            envScene.add(new THREE.Mesh(domeGeo, domeMat));
+
+            const panelGeo = new THREE.PlaneGeometry(10, 10);
+            const keyPanelMat = new THREE.MeshBasicMaterial({color: 0xfffaf2, side: THREE.DoubleSide});
+            const keyPanel = new THREE.Mesh(panelGeo, keyPanelMat);
+            keyPanel.position.set(-4, 9, 4);
+            keyPanel.lookAt(0, 0, 0);
+            envScene.add(keyPanel);
+
+            const fillPanelMat = new THREE.MeshBasicMaterial({color: 0xe8f1ff, side: THREE.DoubleSide});
+            const fillPanel = new THREE.Mesh(panelGeo, fillPanelMat);
+            fillPanel.position.set(5, 6, -4);
+            fillPanel.lookAt(0, 0, 0);
+            envScene.add(fillPanel);
+
+            const pmrem = new THREE.PMREMGenerator(renderer);
+            const envRT = pmrem.fromScene(envScene, 0.045);
+            domeGeo.dispose();
+            domeMat.dispose();
+            panelGeo.dispose();
+            keyPanelMat.dispose();
+            fillPanelMat.dispose();
+            pmrem.dispose();
+            return envRT.texture;
+        }
+
+        function createContactShadow(width, depth) {
+            const size = 64;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const half = size / 2;
+            const grad = ctx.createRadialGradient(half, half, size * 0.08, half, half, half);
+            grad.addColorStop(0, 'rgba(6, 14, 24, 0.46)');
+            grad.addColorStop(0.55, 'rgba(6, 14, 24, 0.22)');
+            grad.addColorStop(1, 'rgba(6, 14, 24, 0)');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const shadow = new THREE.Mesh(
+                new THREE.PlaneGeometry(width * 1.24, depth * 1.24),
+                new THREE.MeshBasicMaterial({
+                    map: texture,
+                    transparent: true,
+                    depthWrite: false,
+                    toneMapped: false
+                })
+            );
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.y = 0.0015;
+            shadow.renderOrder = 1;
+            return shadow;
+        }
+
+        function bindTouchControls(canvas) {
+            const pointers = new Map();
+            let gestureMode = 'none';
+            let startX = 0;
+            let startY = 0;
+            let prevX = 0;
+            let startTime = 0;
+            let moved = false;
+            let hadMultiTouch = false;
+            let prevPinchDist = 0;
+            let prevPinchAngle = 0;
+
+            function setNdcFromClient(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                pointerNdc.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+                pointerNdc.y = -(((clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1);
+            }
+
+            function syncPinchBaseline() {
+                const pts = Array.from(pointers.values());
+                if (pts.length < 2) return;
+                prevPinchDist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+                prevPinchAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                pointers.set(e.pointerId, {x: e.clientX, y: e.clientY});
+                try { canvas.setPointerCapture(e.pointerId); } catch {}
+
+                if (pointers.size === 1) {
+                    startX = prevX = e.clientX;
+                    startY = e.clientY;
+                    startTime = performance.now();
+                    moved = false;
+                    hadMultiTouch = false;
+                    gestureMode = 'none';
+
+                    if (!placementMode && modelRoot?.visible && arCamera) {
+                        setNdcFromClient(e.clientX, e.clientY);
+                        placementRaycaster.setFromCamera(pointerNdc, arCamera);
+                        carHitSphere.center.copy(modelRoot.position);
+                        carHitSphere.center.y += vehicleHeight * vehicleScale * 0.45;
+                        carHitSphere.radius = Math.max(0.11, vehicleRadius * vehicleScale * 1.25);
+
+                        if (placementRaycaster.ray.intersectsSphere(carHitSphere) && raycastFloor(pointerNdc, scratchHit)) {
+                            gestureMode = 'drag-move';
+                            dragOffset.copy(targetPosition).sub(scratchHit);
+                            dragOffset.y = 0;
+                            isDraggingCar = true;
+                        } else {
+                            gestureMode = 'drag-rotate';
+                        }
+                    }
+                } else if (pointers.size === 2) {
+                    hadMultiTouch = true;
+                    isDraggingCar = false;
+                    gestureMode = 'pinch';
+                    syncPinchBaseline();
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                const current = pointers.get(e.pointerId);
+                if (!current) return;
+                current.x = e.clientX;
+                current.y = e.clientY;
+
+                if (pointers.size === 2) {
+                    const pts = Array.from(pointers.values());
+                    const dist = Math.max(1, Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y));
+                    const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+                    if (prevPinchDist > 0) {
+                        const scaleRatio = dist / prevPinchDist;
+                        targetScale = THREE.MathUtils.clamp(targetScale * scaleRatio, MIN_SCALE, MAX_SCALE);
+                        hasCustomScale = true;
+                        const twist = Math.atan2(Math.sin(angle - prevPinchAngle), Math.cos(angle - prevPinchAngle));
+                        targetYaw -= twist * 1.1;
+                    }
+                    prevPinchDist = dist;
+                    prevPinchAngle = angle;
+                    return;
+                }
+
+                if (pointers.size === 1 && !hadMultiTouch) {
+                    if (!moved && Math.hypot(e.clientX - startX, e.clientY - startY) > 9) {
+                        moved = true;
+                    }
+                    if (!placementMode && moved) {
+                        if (gestureMode === 'drag-move') {
+                            setNdcFromClient(e.clientX, e.clientY);
+                            if (raycastFloor(pointerNdc, scratchHit)) {
+                                scratchHit.add(dragOffset);
+                                scratchHit.y = 0;
+                                const dist = scratchHit.distanceTo(arCamera.position);
+                                if (dist >= MIN_DIST && dist <= MAX_DIST) {
+                                    targetPosition.copy(scratchHit);
+                                }
+                            }
+                        } else if (gestureMode === 'drag-rotate') {
+                            const dx = e.clientX - prevX;
+                            targetYaw += dx * 0.011;
+                        }
+                    }
+                    prevX = e.clientX;
+                }
+            });
+
+            function onPointerEnd(e) {
+                pointers.delete(e.pointerId);
+                if (pointers.size < 2) prevPinchDist = 0;
+                if (pointers.size === 0) {
+                    isDraggingCar = false;
+                    if (placementMode && !moved && !hadMultiTouch && performance.now() - startTime < 420) {
+                        setNdcFromClient(e.clientX, e.clientY);
+                        if (raycastFloor(pointerNdc, scratchHit)) {
+                            placeVehicle(scratchHit);
+                        } else if (reticleValid) {
+                            placeVehicle();
+                        }
+                    }
+                    gestureMode = 'none';
+                }
+            }
+
+            canvas.addEventListener('pointerup', onPointerEnd);
+            canvas.addEventListener('pointercancel', onPointerEnd);
+        }
+
+        function scenePipelineModule() {
+            return {
+                name: 'nganten-car-ar',
+                onCameraStatusChange: ({status}) => {
+                    if (status === 'requesting') {
+                        say('Izinkan akses kamera di browser…');
+                    } else if (status === 'hasStream') {
+                        say('Kamera terhubung. Mengaktifkan pelacakan AR…');
+                    } else if (status === 'hasVideo') {
+                        say('Arahkan kamera ke lantai atau permukaan datar');
+                    } else if (status === 'failed') {
+                        say('Akses kamera gagal. Buka pengaturan browser untuk mengizinkan kamera.');
+                    }
+                },
+                onException: (error) => {
+                    console.error('XR8 exception:', error);
+                    say('Kendala AR: ' + (error?.message || 'Periksa izin kamera'));
+                },
+                onStart: ({canvas}) => {
+                    const xrScene = XR8.Threejs.xrScene();
+                    const scene = xrScene.scene;
+                    const camera = xrScene.camera;
+                    const renderer = xrScene.renderer;
+                    arCamera = camera;
+                    arRenderer = renderer;
+
+                    renderer.outputColorSpace = THREE.SRGBColorSpace;
+                    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                    renderer.toneMappingExposure = 0.95;
+                    renderer.shadowMap.enabled = false;
+
+                    scene.environment = createComfortEnvironment(renderer);
+                    scene.add(new THREE.HemisphereLight(0xfffaf0, 0x7a746e, 0.85));
+
+                    const keyLight = new THREE.DirectionalLight(0xfff5e8, 1.2);
+                    keyLight.position.set(-2.5, 6, 4);
+                    scene.add(keyLight);
+
+                    const fillLight = new THREE.DirectionalLight(0xe8f1ff, 0.42);
+                    fillLight.position.set(3, 3.5, -3);
+                    scene.add(fillLight);
+
+                    camera.position.set(0, 1.35, 0);
+                    camera.quaternion.identity();
+
+                    modelRoot = new THREE.Group();
+                    modelRoot.visible = false;
+                    scene.add(modelRoot);
+
+                    reticle = new THREE.Group();
+                    reticle.rotation.x = -Math.PI / 2;
+                    reticle.visible = false;
+                    const outerRing = new THREE.Mesh(
+                        new THREE.RingGeometry(0.44, 0.5, 48),
+                        new THREE.MeshBasicMaterial({color: 0x7ad0ff, transparent: true, opacity: 0.86, depthTest: false, depthWrite: false, side: THREE.DoubleSide})
+                    );
+                    const innerFill = new THREE.Mesh(
+                        new THREE.CircleGeometry(0.43, 48),
+                        new THREE.MeshBasicMaterial({color: 0x7ad0ff, transparent: true, opacity: 0.1, depthTest: false, depthWrite: false, side: THREE.DoubleSide})
+                    );
+                    const centerDot = new THREE.Mesh(
+                        new THREE.CircleGeometry(0.055, 24),
+                        new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, side: THREE.DoubleSide})
+                    );
+                    centerDot.position.z = 0.002;
+                    outerRing.renderOrder = 20;
+                    innerFill.renderOrder = 19;
+                    centerDot.renderOrder = 21;
+                    reticle.add(innerFill, outerRing, centerDot);
+                    scene.add(reticle);
+
+                    modelRoot.add(preparedCar);
+                    modelReady = true;
+                    enterPlacementMode();
+                    say('3D model ready');
+
+                    XR8.XrController.updateCameraProjectionMatrix({origin: camera.position, facing: camera.quaternion});
+                    bindTouchControls(canvas);
+                },
+                onUpdate: ({processCpuResult}) => {
+                    if (!arCamera) return;
+                    const now = performance.now();
+                    const dt = lastFrameTime ? Math.min(0.08, (now - lastFrameTime) / 1000) : 0.016;
+                    lastFrameTime = now;
+
+                    const reality = processCpuResult?.reality;
+                    const hasPose = !!(reality?.position && reality?.rotation);
+                    stabilizeCameraPose(arCamera, dt, hasPose);
+
+                    if (arRenderer) {
+                        if (typeof reality?.lighting?.exposure === 'number') {
+                            targetExposure = THREE.MathUtils.clamp(0.95 + reality.lighting.exposure * 0.08, 0.84, 1.06);
+                        }
+                        arRenderer.toneMappingExposure += (targetExposure - arRenderer.toneMappingExposure) * Math.min(1, dt * 3);
+                    }
+
+                    const smoothAlpha = 1 - Math.exp(-16 * dt);
+
+                    if (placementMode) {
+                        placementRaycaster.setFromCamera(placementCenter, arCamera);
+                        const downward = placementRaycaster.ray.direction.dot(groundPlane.normal) <= -0.1;
+                        const hitOk = downward && placementRaycaster.ray.intersectPlane(groundPlane, scratchHit);
+                        const distance = hitOk ? scratchHit.distanceTo(arCamera.position) : 0;
+                        reticleValid = hitOk && distance >= MIN_DIST && distance <= MAX_DIST;
+                        placeButton.disabled = !reticleValid || !modelReady;
+
+                        if (reticleValid) {
+                            if (!reticleSeeded) {
+                                reticleTarget.copy(scratchHit);
+                                targetPosition.copy(scratchHit);
+                                if (modelRoot && !hasPlacedOnce) modelRoot.position.copy(scratchHit);
+                                reticleSeeded = true;
+                            } else {
+                                reticleTarget.lerp(scratchHit, smoothAlpha);
+                                targetPosition.copy(reticleTarget);
+                            }
+
+                            if (!hasCustomScale && !hasPlacedOnce) {
+                                targetScale = computeAutoScale(distance);
+                            }
+                            if (!hasPlacedOnce) {
+                                setYawTowardCamera(0.26, false);
+                            }
+
+                            vehicleScale += (targetScale - vehicleScale) * smoothAlpha;
+                            currentYaw += (targetYaw - currentYaw) * smoothAlpha;
+
+                            if (modelRoot && modelReady) {
+                                modelRoot.position.lerp(targetPosition, smoothAlpha);
+                                modelRoot.scale.setScalar(vehicleScale);
+                                modelRoot.rotation.y = currentYaw;
+                                modelRoot.visible = true;
+                            }
+
+                            if (reticle) {
+                                reticle.position.copy(modelRoot ? modelRoot.position : reticleTarget);
+                                reticle.position.y = 0.004;
+                                const baseRing = Math.max(0.16, vehicleScale * 1.08);
+                                const pulse = 1 + Math.sin(now * 0.0045) * 0.035;
+                                reticle.scale.setScalar(baseRing * pulse);
+                                reticle.visible = true;
+                            }
+
+                            hint.textContent = modelReady ? 'Ketuk lantai untuk menempatkan mobil' : 'Placement ready · Loading 3D model…';
+                        } else {
+                            if (reticle) reticle.visible = false;
+                            if (modelRoot && !hasPlacedOnce) modelRoot.visible = false;
+                            hint.textContent = downward ? 'Aim at a spot a little closer' : 'Tilt phone down toward floor or table';
+                        }
+                        return;
+                    }
+
+                    if (modelRoot && modelReady) {
+                        modelRoot.position.lerp(targetPosition, smoothAlpha);
+                        vehicleScale += (targetScale - vehicleScale) * smoothAlpha;
+                        currentYaw += (targetYaw - currentYaw) * smoothAlpha;
+                        modelRoot.scale.setScalar(vehicleScale);
+                        modelRoot.rotation.y = currentYaw;
+
+                        if (reticle) {
+                            reticle.visible = isDraggingCar;
+                            if (isDraggingCar) {
+                                reticle.position.copy(modelRoot.position);
+                                reticle.position.y = 0.004;
+                                reticle.scale.setScalar(Math.max(0.16, vehicleScale * 1.05));
+                            }
+                        }
+                    }
+                }
+            };
+        }
+
+        function optimizeCarMaterials(car) {
+            const converted = new Map();
+            const toDispose = new Set();
+            const texKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'alphaMap'];
+
+            function convertMaterial(m) {
+                if (!m) return m;
+                if (converted.has(m)) return converted.get(m);
+
+                for (const key of texKeys) {
+                    if (m[key]) m[key].anisotropy = 2;
+                }
+
+                let next = m;
+                if (m.isMeshPhysicalMaterial) {
+                    const isGlass = (m.transmission || 0) > 0.05;
+                    next = new THREE.MeshStandardMaterial({
+                        name: m.name,
+                        color: m.color,
+                        map: m.map,
+                        normalMap: m.normalMap,
+                        normalScale: m.normalScale,
+                        roughnessMap: m.roughnessMap,
+                        metalnessMap: m.metalnessMap,
+                        aoMap: m.aoMap,
+                        aoMapIntensity: m.aoMapIntensity,
+                        emissive: m.emissive,
+                        emissiveMap: m.emissiveMap,
+                        emissiveIntensity: Math.min(1, m.emissiveIntensity ?? 1),
+                        alphaMap: m.alphaMap,
+                        alphaTest: m.alphaTest,
+                        side: m.side,
+                        vertexColors: m.vertexColors,
+                        transparent: isGlass || m.transparent,
+                        opacity: isGlass ? Math.min(m.opacity ?? 1, Math.max(0.34, 1 - m.transmission * 0.62)) : m.opacity,
+                        depthWrite: isGlass ? false : m.depthWrite,
+                        roughness: isGlass ? Math.max(0.12, m.roughness ?? 0.12) : THREE.MathUtils.clamp(m.roughness ?? 0.45, 0.12, 1),
+                        metalness: isGlass ? 0.08 : Math.min(0.88, m.metalness ?? 0),
+                        envMapIntensity: isGlass ? 0.85 : 0.7
+                    });
+                    toDispose.add(m);
+                } else {
+                    if (m.transparent && m.name === 'body') {
+                        m.depthWrite = true;
+                        m.alphaTest = 0.04;
+                    }
+                    if (typeof m.roughness === 'number') m.roughness = THREE.MathUtils.clamp(m.roughness, 0.12, 1);
+                    if (typeof m.metalness === 'number') m.metalness = Math.min(0.88, m.metalness);
+                    if ('envMapIntensity' in m) m.envMapIntensity = 0.7;
+                    m.needsUpdate = true;
+                }
+
+                converted.set(m, next);
+                return next;
+            }
+
+            car.traverse((node) => {
+                if (!node.isMesh) return;
+                node.castShadow = false;
+                node.receiveShadow = false;
+                node.material = Array.isArray(node.material) ? node.material.map(convertMaterial) : convertMaterial(node.material);
+
+                const mats = Array.isArray(node.material) ? node.material : [node.material];
+                const usesNormalMap = mats.some((mat) => !!mat?.normalMap);
+                if (!usesNormalMap && node.geometry?.attributes?.tangent) {
+                    node.geometry.deleteAttribute('tangent');
+                }
+                if (node.geometry && !node.geometry.boundingSphere) {
+                    node.geometry.computeBoundingSphere();
+                }
+            });
+
+            toDispose.forEach((m) => m.dispose());
+        }
+
+        function alignCarForwardPlusZ(car) {
+            car.updateMatrixWorld(true);
+            let bounds = new THREE.Box3().setFromObject(car);
+            let size = bounds.getSize(new THREE.Vector3());
+
+            if (size.x > size.z * 1.25) {
+                car.rotation.y += Math.PI / 2;
+                car.updateMatrixWorld(true);
+                bounds = new THREE.Box3().setFromObject(car);
+                size = bounds.getSize(new THREE.Vector3());
+            }
+
+            const center = bounds.getCenter(new THREE.Vector3());
+            const lengthZ = Math.max(0.0001, size.z);
+            const heightY = Math.max(0.0001, size.y);
+            const minY = bounds.min.y;
+            const vTmp = new THREE.Vector3();
+            let posTipMaxY = 0;
+            let negTipMaxY = 0;
+            let posCount = 0;
+            let negCount = 0;
+
+            car.traverse((node) => {
+                if (!node.isMesh || !node.geometry?.attributes?.position) return;
+                const pos = node.geometry.attributes.position;
+                const step = Math.max(1, Math.floor(pos.count / 90));
+                for (let i = 0; i < pos.count; i += step) {
+                    vTmp.fromBufferAttribute(pos, i).applyMatrix4(node.matrixWorld);
+                    const nz = (vTmp.z - center.z) / lengthZ;
+                    const ny = (vTmp.y - minY) / heightY;
+                    if (nz > 0.34) {
+                        posCount++;
+                        if (ny > posTipMaxY) posTipMaxY = ny;
+                    } else if (nz < -0.34) {
+                        negCount++;
+                        if (ny > negTipMaxY) negTipMaxY = ny;
+                    }
+                }
+            });
+
+            if (posCount > 4 && negCount > 4 && posTipMaxY > negTipMaxY + 0.06) {
+                car.rotation.y += Math.PI;
+                car.updateMatrixWorld(true);
+                bounds = new THREE.Box3().setFromObject(car);
+                size = bounds.getSize(new THREE.Vector3());
+            }
+
+            return {bounds, size, center: bounds.getCenter(new THREE.Vector3())};
+        }
+
+        let preparedCar = null;
+        let preloadPromise = null;
+        let previewScene = null;
+        let previewCamera = null;
+        let previewRenderer = null;
+        let previewRaf = null;
+        let previewModel = null;
+        let previewPointerDown = false;
+        let previewPrevX = 0;
+        let previewPrevY = 0;
+        let previewYaw = 0.5;
+        let previewPitch = 0.15;
+        let previewYawVelocity = 0;
+        let previewInteracted = false;
+
+        function initPreviewScene(sourceGroup) {
+            const canvas = document.getElementById('previewCanvas');
+            if (!canvas) return;
+
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            previewScene = new THREE.Scene();
+            previewCamera = new THREE.PerspectiveCamera(42, w / h, 0.05, 50);
+
+            const camDist = Math.max(1.8, vehicleRadius * 2.6);
+            previewCamera.position.set(0, camDist * 0.42, camDist);
+            previewCamera.lookAt(0, vehicleHeight * 0.35, 0);
+
+            previewRenderer = new THREE.WebGLRenderer({
+                canvas,
+                antialias: true,
+                alpha: true,
+                powerPreference: 'high-performance'
+            });
+            previewRenderer.setSize(w, h, false);
+            previewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            previewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+            previewRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+            previewRenderer.toneMappingExposure = 1.0;
+
+            previewScene.environment = createComfortEnvironment(previewRenderer);
+            previewScene.add(new THREE.HemisphereLight(0xfffaf0, 0x6e7888, 1.0));
+
+            const dirLight1 = new THREE.DirectionalLight(0xfff5e8, 1.6);
+            dirLight1.position.set(3, 7, 5);
+            previewScene.add(dirLight1);
+
+            const dirLight2 = new THREE.DirectionalLight(0xdceeff, 0.85);
+            dirLight2.position.set(-4, 3, -4);
+            previewScene.add(dirLight2);
+
+            previewModel = sourceGroup.clone(true);
+            previewModel.position.set(0, 0, 0);
+            previewScene.add(previewModel);
+
+            previewInteracted = false;
+            const promptEl = document.getElementById('carSwipePrompt');
+
+            canvas.addEventListener('pointerdown', (e) => {
+                previewPointerDown = true;
+                previewPrevX = e.clientX;
+                previewPrevY = e.clientY;
+                previewYawVelocity = 0;
+                if (!previewInteracted) {
+                    previewInteracted = true;
+                    if (promptEl) promptEl.classList.remove('visible');
+                }
+                try { canvas.setPointerCapture(e.pointerId); } catch {}
+            });
+            canvas.addEventListener('pointermove', (e) => {
+                if (!previewPointerDown) return;
+                const dx = e.clientX - previewPrevX;
+                const dy = e.clientY - previewPrevY;
+                previewYawVelocity = dx * 0.009;
+                previewYaw += previewYawVelocity;
+                previewPitch = THREE.MathUtils.clamp(previewPitch + dy * 0.005, -0.35, 0.65);
+                previewPrevX = e.clientX;
+                previewPrevY = e.clientY;
+            });
+            const endPointer = (e) => {
+                previewPointerDown = false;
+                try { canvas.releasePointerCapture(e.pointerId); } catch {}
+            };
+            canvas.addEventListener('pointerup', endPointer);
+            canvas.addEventListener('pointercancel', endPointer);
+
+            window.addEventListener('resize', () => {
+                if (!previewRenderer || !previewCamera) return;
+                const nw = window.innerWidth;
+                const nh = window.innerHeight;
+                previewCamera.aspect = nw / nh;
+                previewCamera.updateProjectionMatrix();
+                previewRenderer.setSize(nw, nh, false);
+            });
+
+            function previewLoop() {
+                if (xrStarted) return;
+                previewRaf = requestAnimationFrame(previewLoop);
+                if (!previewPointerDown) {
+                    previewYawVelocity *= 0.92;
+                    if (Math.abs(previewYawVelocity) < 0.0005) {
+                        previewYawVelocity = 0;
+                        previewYaw += 0.0035;
+                    } else {
+                        previewYaw += previewYawVelocity;
+                    }
+                }
+                if (previewModel) {
+                    previewModel.rotation.y = previewYaw;
+                    previewModel.rotation.x = previewPitch * 0.35;
+                }
+                if (promptEl && !previewInteracted) {
+                    const wave = Math.sin((performance.now() / 1600) * Math.PI * 2);
+                    promptEl.style.transform = 'translate3d(calc(-50% + ' + (wave * 24).toFixed(1) + 'px), -50%, 0)';
+                }
+                previewRenderer.render(previewScene, previewCamera);
+            }
+            previewLoop();
+
+            if (loadingOverlay) loadingOverlay.classList.add('hidden');
+            if (promptEl && !previewInteracted) promptEl.classList.add('visible');
+            const bottomBar = document.getElementById('previewBottomBar');
+            if (bottomBar) bottomBar.classList.add('visible');
+        }
+
+        function preloadVehicle(showProgress = true) {
+            if (preparedCar) return Promise.resolve(preparedCar);
+            if (preloadPromise) return preloadPromise;
+
+            if (loadingSpinner) loadingSpinner.style.display = 'block';
+            if (retryBtn) retryBtn.style.display = 'none';
+            if (loadingText) loadingText.textContent = 'Memuat Model 3D…';
+
+            preloadPromise = Promise.resolve().then(() => new Promise((resolve, reject) => {
+                function prepareModel(car) {
+                    try {
+                        optimizeCarMaterials(car);
+
+                        const boundsOf = () => {
+                            const bounds = new THREE.Box3().setFromObject(car);
+                            return { size: bounds.getSize(new THREE.Vector3()), center: bounds.getCenter(new THREE.Vector3()) };
+                        };
+                        let dimensions;
+                        try {
+                            dimensions = cube || customCfg ? boundsOf() : alignCarForwardPlusZ(car);
+                        } catch {
+                            dimensions = boundsOf();
+                        }
+                        const { size, center } = dimensions;
+
+                        car.position.sub(center);
+                        const longestSide = Math.max(size.x, size.y, size.z);
+                        if (!Number.isFinite(longestSide) || longestSide <= 0) throw new Error('Invalid 3D model dimensions');
+
+                        // Normalized one-metre display unit; placement fits it comfortably to surface distance.
+                        const scale = 1 / longestSide;
+                        const normWidth = size.x * scale;
+                        const normDepth = size.z * scale;
+                        vehicleHeight = size.y * scale;
+                        vehicleRadius = Math.max(0.05, Math.hypot(normWidth, vehicleHeight, normDepth) * 0.5);
+
+                        const vehicleContainer = new THREE.Group();
+                        const scaledCar = new THREE.Group();
+                        scaledCar.scale.setScalar(scale);
+                        scaledCar.position.y = vehicleHeight * 0.5;
+                        scaledCar.add(car);
+
+                        vehicleContainer.add(createContactShadow(normWidth, normDepth), scaledCar);
+                        preparedCar = vehicleContainer;
+
+                        // Launch the interactive 3D preview
+                        initPreviewScene(preparedCar);
+                        resolve(preparedCar);
+                    } catch (error) {
+                        console.error('Error preparing 3D model:', error);
+                        preloadPromise = null;
+                        if (loadingSpinner) loadingSpinner.style.display = 'none';
+                        if (loadingText) loadingText.textContent = 'Gagal memproses model 3D';
+                        if (startStatus) startStatus.textContent = 'Format model tidak sesuai.';
+                        if (retryBtn) retryBtn.style.display = 'inline-flex';
+                        reject(error);
+                    }
+                }
+
+                if (cube) {
+                    prepareModel(new THREE.Mesh(
+                        new THREE.BoxGeometry(1, 1, 1),
+                        new THREE.MeshStandardMaterial({ color: 0x7c9fdb, roughness: 0.65 })
+                    ));
+                    return;
+                }
+
+                const loader = new GLTFLoader();
+                loader.setCrossOrigin('anonymous');
+                const dracoLoader = new DRACOLoader();
+                dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/libs/draco/gltf/');
+                loader.setDRACOLoader(dracoLoader);
+                loader.setMeshoptDecoder(MeshoptDecoder);
+
+                function attemptLoadModel(modelUrl, isRetry = false) {
+                    loader.load(modelUrl, (gltf) => {
+                        dracoLoader.dispose();
+                        prepareModel(gltf.scene);
+                    }, (progress) => {
+                        if (!showProgress && !xrStarted) return;
+                        const percent = progress.total > 0 ? Math.min(100, Math.round(progress.loaded / progress.total * 100)) : null;
+                        if (startStatus) startStatus.textContent = percent === null ? 'Mengunduh model 3D…' : `Mengunduh model 3D… ${percent}%`;
+                    }, (error) => {
+                        console.warn('Failed loading 3D model from ' + modelUrl, error);
+                        if (!isRetry && config.fallback && config.fallback !== modelUrl) {
+                            console.log('Retrying with fallback 3D model:', config.fallback);
+                            if (startStatus) startStatus.textContent = 'Mencoba server cadangan…';
+                            attemptLoadModel(config.fallback, true);
+                        } else {
+                            dracoLoader.dispose();
+                            preloadPromise = null;
+                            if (loadingSpinner) loadingSpinner.style.display = 'none';
+                            if (loadingText) loadingText.textContent = 'Gagal mengunduh model 3D';
+                            if (startStatus) startStatus.textContent = 'Periksa koneksi internet Anda lalu coba lagi.';
+                            if (retryBtn) retryBtn.style.display = 'inline-flex';
+                            reject(error);
+                        }
+                    });
+                }
+
+                attemptLoadModel(config.model);
+            }));
+            return preloadPromise;
+        }
+
+        if (retryBtn) {
+            retryBtn.addEventListener('click', () => {
+                preloadVehicle(true).catch(() => {});
+            });
+        }
+
+        // Immediately begin downloading and preparing the 3D model
+        preloadVehicle(true).catch((e) => console.warn('Preload failed:', e));
+
+        async function waitForXR8(timeoutMs = 10000) {
+            if (window.XR8 && XR8.Threejs && XR8.XrController) return window.XR8;
+            return new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
+                        resolve(window.XR8);
+                    } else {
+                        reject(new Error('Engine AR sedang memuat atau koneksi lambat. Coba lagi sebentar.'));
+                    }
+                }, timeoutMs);
+
+                const checkReady = () => {
+                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
+                        clearTimeout(timer);
+                        resolve(window.XR8);
+                        return true;
+                    }
+                    return false;
+                };
+
+                if (!checkReady()) {
+                    window.addEventListener('xrloaded', () => {
+                        checkReady();
+                    }, { once: true });
+                }
+            });
+        }
+
+        async function verifyCameraAccess() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error('Browser tidak mendukung akses kamera langsung. Buka di Chrome atau Safari.');
+            }
+        }
+
+        async function startAr() {
+            if (xrStarted) return;
+
+            const previewCanvas = document.getElementById('previewCanvas');
+            const carSwipePrompt = document.getElementById('carSwipePrompt');
+            const previewBottomBar = document.getElementById('previewBottomBar');
+            const cameraFeed = document.getElementById('camerafeed');
+
+            say('Menyiapkan kamera AR…');
+
+            try {
+                // 1. Verifikasi akses kamera langsung
+                await verifyCameraAccess();
+
+                // 2. Pastikan model 3D sudah siap
+                if (!preparedCar) {
+                    say('Menyiapkan model 3D…');
+                    await preloadVehicle(true);
+                }
+
+                // 3. Pastikan engine AR siap
+                say('Menginisialisasi AR engine…');
+                await waitForXR8();
+
+                // 4. Masuk ke mode kamera AR
+                xrStarted = true;
+                if (previewRaf) cancelAnimationFrame(previewRaf);
+
+                if (previewCanvas) previewCanvas.style.display = 'none';
+                if (carSwipePrompt) carSwipePrompt.style.display = 'none';
+                if (previewBottomBar) previewBottomBar.style.display = 'none';
+                if (cameraFeed) cameraFeed.style.display = 'block';
+
+                say('Membuka kamera AR…');
+
+                XR8.XrController.configure({disableWorldTracking: false, enableLighting: true});
+                XR8.clearCameraPipelineModules();
+                const modules = [
+                    XR8.GlTextureRenderer.pipelineModule(),
+                    XR8.Threejs.pipelineModule(),
+                    XR8.XrController.pipelineModule()
+                ];
+                if (window.XRExtras?.FullWindowCanvas) modules.push(XRExtras.FullWindowCanvas.pipelineModule());
+                modules.push(scenePipelineModule());
+                XR8.addCameraPipelineModules(modules);
+                XR8.run({
+                    canvas: cameraFeed,
+                    allowedDevices: XR8.XrConfig.device().ANY,
+                    cameraConfig: {direction: XR8.XrConfig.camera().BACK},
+                    glContextConfig: {
+                        antialias: (window.devicePixelRatio || 1) < 2,
+                        powerPreference: 'high-performance'
+                    }
+                });
+                tools.classList.add('ready');
+            } catch (error) {
+                console.error('AR startup failed:', error);
+                xrStarted = false;
+                if (previewCanvas) previewCanvas.style.display = 'block';
+                if (carSwipePrompt && !previewInteracted) carSwipePrompt.style.display = 'block';
+                if (previewBottomBar) previewBottomBar.style.display = 'flex';
+                if (cameraFeed) cameraFeed.style.display = 'none';
+                say(error?.message || 'Gagal membuka kamera AR. Periksa izin akses kamera.');
+            }
+        }
+
+        startBtn.addEventListener('click', () => {
+            if (!window.isSecureContext) {
+                say('Akses AR kamera membutuhkan koneksi aman HTTPS.');
+                return;
+            }
+            startAr();
+        });
+        document.getElementById('rotateLeft').addEventListener('click', () => {
+            if (!modelRoot || placementMode) return;
+            targetYaw -= Math.PI / 7;
+        });
+        document.getElementById('rotateRight').addEventListener('click', () => {
+            if (!modelRoot || placementMode) return;
+            targetYaw += Math.PI / 7;
+        });
+        document.getElementById('shrink').addEventListener('click', () => {
+            if (!modelRoot || placementMode) return;
+            targetScale = Math.max(MIN_SCALE, targetScale * 0.82);
+            hasCustomScale = true;
+        });
+        document.getElementById('grow').addEventListener('click', () => {
+            if (!modelRoot || placementMode) return;
+            targetScale = Math.min(MAX_SCALE, targetScale * 1.22);
+            hasCustomScale = true;
+        });
+        placeButton.addEventListener('click', () => {
+            if (!modelReady) return;
+            if (placementMode) placeVehicle();
+            else enterPlacementMode();
+        });
+        window.addEventListener('xrloaded', () => {
+            if (!xrStarted && !preparedCar) {
+                startStatus.textContent = 'AR engine ready. Preparing 3D model…';
+            }
+        });
+    </script>
+</body>
+</html>
