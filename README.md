@@ -10,6 +10,8 @@ Prototype terdiri dari:
 - `public/admin-panel.html` — panel admin.
 - `public/assets/css/` dan `public/assets/js/` — stylesheet dan interaksi untuk tiap halaman.
 
+Demo SLAM kartu mendukung semua delapan format katalog: Interactive Gift (konfeti), Songs For You (vinyl dan polaroid), Couple Receipt (struk), Memory Map (timeline), Sorry Note (kelopak), Birthday Gift (kue dan lilin), Graduation (toga), serta Festive (lentera dan bunga). Pilih format, ubah nama atau pesan, lalu mulai AR untuk melihat kartu dan objek 3D yang sesuai.
+
 ## Menjalankan
 
 1. `npm install`

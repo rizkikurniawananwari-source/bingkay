@@ -133,6 +133,7 @@
         let xrModulesRegistered = false;
         let xrCardGroup = null;
         let xrCardTexture = null;
+        const xrAnimatedObjects = [];
         const cameraCanvas = document.getElementById("camerafeed");
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
@@ -152,18 +153,46 @@
           cameraNotice.classList.remove("d-none");
         }
 
+        const arThemes = {
+          interactive: { paper: "#fffdf8", ink: "#0f766e", glow: 0x2dd4bf },
+          songs: { paper: "#fffaf1", ink: "#7c3aed", glow: 0xc4b5fd },
+          receipt: { paper: "#fffefb", ink: "#b45309", glow: 0xfbbf24 },
+          memory: { paper: "#f5fbfa", ink: "#0f766e", glow: 0x5eead4 },
+          sorry: { paper: "#fff8f8", ink: "#be5676", glow: 0xf9a8d4 },
+          birthday: { paper: "#fff9ec", ink: "#c2410c", glow: 0xfb923c },
+          graduation: { paper: "#f8f7ff", ink: "#3730a3", glow: 0xc4b5fd },
+          festive: { paper: "#fffaf0", ink: "#9a6b16", glow: 0xfcd34d },
+        };
+
+        function renderDemoPreview(resetMessage = false) {
+          const preset = presets[demoCategory.value] || presets.interactive;
+          if (resetMessage) demoMessage.value = preset.defaultMessage;
+          previewTag.textContent = preset.title;
+          previewHeadline.textContent = "Untuk " + (demoRecipient.value.trim() || "Sahabat Spesial");
+          previewBody.textContent = demoMessage.value.trim() || preset.defaultMessage;
+          arPresetCode.textContent = preset.code;
+          arVisualIcon.innerHTML = preset.iconSvg;
+          arVisualCaption.textContent = preset.caption;
+          arVisualSub.textContent = preset.sub;
+          previewExtraWidget.innerHTML = preset.widgetHtml;
+          setArMode(isArActive);
+          updateWorldCard(true);
+        }
+
         function drawCardTexture() {
           if (!window.THREE || !xrCardTexture) return;
           const canvas = xrCardTexture.image;
           const ctx = canvas.getContext("2d");
           const w = canvas.width, h = canvas.height;
+          const presetKey = demoCategory.value || "interactive";
+          const theme = arThemes[presetKey] || arThemes.interactive;
           ctx.clearRect(0, 0, w, h);
-          ctx.fillStyle = "#fffdf8";
+          ctx.fillStyle = theme.paper;
           ctx.fillRect(0, 0, w, h);
-          ctx.strokeStyle = "#0f766e";
+          ctx.strokeStyle = theme.ink;
           ctx.lineWidth = 12;
           ctx.strokeRect(22, 22, w - 44, h - 44);
-          ctx.fillStyle = "#0f766e";
+          ctx.fillStyle = theme.ink;
           ctx.textAlign = "center";
           ctx.font = "600 34px Arial";
           ctx.fillText((presets[demoCategory.value] || presets.interactive).tag.toUpperCase(), w / 2, 105, w - 100);
@@ -172,15 +201,20 @@
           ctx.fillText("Untuk " + (demoRecipient.value.trim() || "Sahabat Spesial"), w / 2, 235, w - 100);
           ctx.fillStyle = "#475569";
           ctx.font = "34px Arial";
-          const words = (demoMessage.value.trim() || "Ada kejutan kecil buat kamu.").split(/\s+/);
+          const words = (demoMessage.value.trim() || (presets[presetKey] || presets.interactive).defaultMessage).split(/\s+/);
           let line = "", y = 325;
           for (const word of words) {
             const test = line ? line + " " + word : word;
-            if (ctx.measureText(test).width > w - 130 && line) { ctx.fillText(line, w / 2, y); line = word; y += 48; }
+            if (ctx.measureText(test).width > w - 130 && line) {
+              ctx.fillText(line, w / 2, y, w - 130);
+              line = word;
+              y += 48;
+              if (y > h - 170) break;
+            }
             else line = test;
           }
-          if (line && y < h - 90) ctx.fillText(line, w / 2, y);
-          ctx.fillStyle = "#0f766e";
+          if (line && y < h - 140) ctx.fillText(line, w / 2, y, w - 130);
+          ctx.fillStyle = theme.ink;
           ctx.font = "500 25px Arial";
           ctx.fillText("Dibuat dengan KartaAR", w / 2, h - 65);
           xrCardTexture.needsUpdate = true;
@@ -204,12 +238,16 @@
           const card = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.96), cardMaterial);
           xrCardGroup.add(card);
 
+          const theme = arThemes[demoCategory.value] || arThemes.interactive;
           const halo = new THREE.Mesh(
             new THREE.TorusGeometry(0.49, 0.012, 12, 96),
-            new THREE.MeshBasicMaterial({ color: 0x5eead4, transparent: true, opacity: 0.9 })
+            new THREE.MeshBasicMaterial({ color: theme.glow, transparent: true, opacity: 0.9 })
           );
           halo.position.z = -0.025;
           xrCardGroup.add(halo);
+
+          const effect = buildPresetEffect(THREE, demoCategory.value);
+          if (effect) xrCardGroup.add(effect);
 
           const sparkleMaterial = new THREE.MeshBasicMaterial({ color: 0xfde68a });
           for (let i = 0; i < 8; i++) {
@@ -227,8 +265,156 @@
           scene.add(xrCardGroup);
         }
 
-        function updateWorldCard() {
+        function buildPresetEffect(THREE, key) {
+          const group = new THREE.Group();
+          const material = (color, options = {}) => new THREE.MeshBasicMaterial({ color, ...options });
+          const add = (geometry, mat, x, y, z) => {
+            const mesh = new THREE.Mesh(geometry, mat);
+            mesh.position.set(x, y, z);
+            group.add(mesh);
+            return mesh;
+          };
+          const floating = (color, x, y, z, size = 0.025, kind = "float") => {
+            const object = add(new THREE.SphereGeometry(size, 12, 10), material(color), x, y, z);
+            xrAnimatedObjects.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: y });
+            return object;
+          };
+          const curve = (points, color, radius = 0.008) => {
+            const path = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+            add(new THREE.TubeGeometry(path, 32, radius, 6, false), material(color), 0, 0, 0);
+          };
+
+          switch (key) {
+            case "interactive": {
+              const colors = [0xf97316, 0x14b8a6, 0x8b5cf6, 0xfacc15];
+              for (let i = 0; i < 18; i++) {
+                const piece = add(new THREE.BoxGeometry(0.025, 0.012, 0.008), material(colors[i % colors.length]), (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.2, 0.14);
+                piece.rotation.z = Math.random() * Math.PI;
+                xrAnimatedObjects.push({ object: piece, kind: "confetti", phase: Math.random() * 6, baseY: piece.position.y });
+              }
+              break;
+            }
+            case "songs": {
+              const record = new THREE.Group();
+              record.position.set(0.48, 0.2, 0.08);
+              group.add(record);
+              const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.025, 40), material(0x171923));
+              disk.rotation.x = Math.PI / 2;
+              record.add(disk);
+              const label = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), material(0xc4b5fd));
+              label.position.z = 0.016;
+              record.add(label);
+              const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), material(0xf8fafc));
+              hole.position.z = 0.018;
+              record.add(hole);
+              xrAnimatedObjects.push({ object: record, kind: "spin", phase: 0 });
+              for (let i = 0; i < 3; i++) {
+                const frame = add(new THREE.BoxGeometry(0.14, 0.18, 0.012), material(0xffffff), -0.48 + i * 0.07, -0.45 + i * 0.025, 0.07 + i * 0.01);
+                frame.rotation.z = (i - 1) * 0.12;
+                add(new THREE.BoxGeometry(0.105, 0.09, 0.008), material([0xfbcfe8, 0xbfdbfe, 0xfde68a][i]), frame.position.x, frame.position.y + 0.02, frame.position.z + 0.01);
+              }
+              break;
+            }
+            case "receipt": {
+              const roll = add(new THREE.CylinderGeometry(0.07, 0.07, 0.48, 24), material(0xfffbeb), 0.48, -0.18, 0.08);
+              roll.rotation.z = Math.PI / 2;
+              for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.08, 0.008, 0.006), material(0xb45309), 0.48, -0.04 - i * 0.08, 0.15);
+              floating(0xf59e0b, -0.46, -0.5, 0.12, 0.018);
+              break;
+            }
+            case "memory": {
+              curve([[-0.46, -0.5, 0.12], [-0.22, -0.35, 0.14], [0.02, -0.47, 0.14], [0.27, -0.28, 0.14], [0.46, -0.38, 0.12]], 0x0f766e, 0.012);
+              [[-0.46, -0.5], [-0.22, -0.35], [0.02, -0.47], [0.27, -0.28], [0.46, -0.38]].forEach(([x, y], i) => floating([0xf59e0b, 0x8b5cf6, 0xec4899, 0x14b8a6, 0x0f766e][i], x, y, 0.16, 0.04));
+              break;
+            }
+            case "sorry": {
+              const petalMat = material(0xf9a8d4, { transparent: true, opacity: 0.92 });
+              for (let i = 0; i < 14; i++) {
+                const petal = add(new THREE.SphereGeometry(0.035, 12, 8), petalMat, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.15, 0.12 + Math.random() * 0.08);
+                petal.scale.set(0.65, 1.5, 0.25);
+                petal.rotation.z = Math.random() * Math.PI;
+                xrAnimatedObjects.push({ object: petal, kind: "petal", phase: Math.random() * 6, baseY: petal.position.y });
+              }
+              floating(0xbe5676, 0.46, 0.4, 0.12, 0.05);
+              break;
+            }
+            case "birthday": {
+              [0xffedd5, 0xfecaca, 0xfde68a].forEach((color, i) => add(new THREE.CylinderGeometry(0.19 - i * 0.03, 0.19 - i * 0.03, 0.1, 28), material(color), 0.48, -0.46 + i * 0.1, 0.1 + i * 0.02));
+              for (let i = 0; i < 3; i++) {
+                add(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 10), material(0xffffff), 0.39 + i * 0.09, -0.16, 0.13);
+                floating(0xfb923c, 0.39 + i * 0.09, -0.08, 0.13, 0.025, "pulse");
+              }
+              break;
+            }
+            case "graduation": {
+              const cap = new THREE.Group();
+              cap.position.set(0.46, 0.28, 0.12);
+              cap.rotation.z = -0.12;
+              group.add(cap);
+              const board = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.035), material(0x1e1b4b));
+              board.rotation.z = Math.PI / 4;
+              cap.add(board);
+              const headband = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.12, 0.09), material(0x312e81));
+              headband.position.y = -0.14;
+              cap.add(headband);
+              curve([[0.1, 0.02, 0.02], [0.22, -0.1, 0.02], [0.22, -0.28, 0.02]], 0xfbbf24, 0.008);
+              floating(0xfbbf24, 0.22, -0.29, 0.02, 0.025);
+              add(new THREE.BoxGeometry(0.16, 0.17, 0.01), material(0xc7d2fe), -0.48, -0.42, 0.08);
+              break;
+            }
+            case "festive": {
+              const lantern = new THREE.Group();
+              lantern.position.set(0.46, 0.12, 0.1);
+              group.add(lantern);
+              const body = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.32, 8), material(0xfde68a, { emissive: 0x7c4a03, emissiveIntensity: 0.3 }));
+              lantern.add(body);
+              [0.18, -0.18].forEach((y) => { const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 8), material(0x9a6b16)); rim.position.y = y; lantern.add(rim); });
+              curve([[0, 0.2, 0], [0, 0.31, 0], [0.05, 0.36, 0]], 0x9a6b16, 0.008);
+              for (let i = 0; i < 6; i++) {
+                const angle = i * Math.PI / 3;
+                const petal = floating(0xf9a8d4, -0.46 + Math.cos(angle) * 0.09, -0.42 + Math.sin(angle) * 0.09, 0.14, 0.035);
+                petal.scale.set(1, 0.55, 0.4);
+              }
+              floating(0xfbbf24, -0.46, -0.42, 0.16, 0.02);
+              break;
+            }
+          }
+          return group;
+        }
+
+        function animateWorldEffects() {
+          const now = performance.now() / 1000;
+          xrAnimatedObjects.forEach(({ object, kind, phase, baseY }) => {
+            if (kind === "spin") object.rotation.z = now * 1.25;
+            if (kind === "float") object.position.y = baseY + Math.sin(now * 1.6 + phase) * 0.035;
+            if (kind === "confetti") { object.position.y = baseY + Math.sin(now * 1.4 + phase) * 0.06; object.rotation.z += 0.01; }
+            if (kind === "petal") { object.position.y = baseY + Math.sin(now * 0.7 + phase) * 0.12; object.rotation.z += 0.006; }
+            if (kind === "pulse") object.scale.setScalar(0.85 + (Math.sin(now * 5 + phase) + 1) * 0.2);
+          });
+        }
+
+        function updateWorldCard(rebuildEffect = false) {
           if (xrCardTexture) drawCardTexture();
+          if (xrRunning && xrCardGroup && rebuildEffect) {
+            disposeWorldCard();
+            xrAnimatedObjects.length = 0;
+            createWorldCard();
+          }
+        }
+
+        function disposeWorldCard() {
+          if (!xrCardGroup) return;
+          try { window.XR8?.Threejs?.xrScene?.().scene.remove(xrCardGroup); } catch (_) {}
+          xrCardGroup.traverse((node) => {
+            node.geometry?.dispose?.();
+            const materials = Array.isArray(node.material) ? node.material : [node.material];
+            materials.forEach((mat) => {
+              mat?.map?.dispose?.();
+              mat?.dispose?.();
+            });
+          });
+          xrCardGroup = null;
+          xrCardTexture = null;
         }
 
         function onXrLoaded() {
@@ -272,6 +458,7 @@
                     setXrStatus("SLAM berjalan. Gerakkan HP perlahan untuk memetakan ruang; kartu ditempatkan di depan posisi awal kamera.");
                   },
                   onUpdate: ({ processCpuResult }) => {
+                    animateWorldEffects();
                     const reality = processCpuResult && processCpuResult.reality;
                     if (reality && reality.trackingStatus === "NORMAL") {
                       cameraNotice.textContent = "World Tracking: NORMAL · Kartu terkunci di ruang nyata";
@@ -307,12 +494,9 @@
 
         function stopXrSession() {
           if (!xrRunning) return;
-          if (xrCardGroup && window.XR8?.Threejs?.xrScene) {
-            try { window.XR8.Threejs.xrScene().scene.remove(xrCardGroup); } catch (_) {}
-          }
+          disposeWorldCard();
           try { window.XR8?.stop?.(); } catch (_) {}
-          xrCardGroup = null;
-          xrCardTexture = null;
+          xrAnimatedObjects.length = 0;
           xrRunning = false;
           arStage.classList.remove("xr-running");
           cameraTestBtn.textContent = "Hentikan AR";
