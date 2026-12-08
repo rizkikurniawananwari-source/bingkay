@@ -566,10 +566,17 @@
         document.querySelectorAll(".js-preview-card").forEach((btn) => {
           btn.addEventListener("click", () => {
             const presetKey = btn.getAttribute("data-preset") || "interactive";
+            if (!presets[presetKey]) return;
             demoCategory.value = presetKey;
             renderDemoPreview(true);
-            setArMode(false);
-            document.getElementById("simulasi-ar").scrollIntoView({ behavior: "smooth" });
+            setArMode(true);
+            const demoSection = document.getElementById("simulasi-ar");
+            const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+            try {
+              demoSection.scrollIntoView({ behavior, block: "start" });
+            } catch (_) {
+              demoSection.scrollIntoView();
+            }
           });
         });
 
