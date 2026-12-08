@@ -273,10 +273,10 @@
             xrCardGroup.add(sparkle);
           }
 
-          // Place the card about one meter in front of the initial camera pose.
+          // Place the card at a comfortable viewing distance in front of the initial camera pose.
           // It then remains fixed in world space while SLAM tracks device motion.
           const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-          xrCardGroup.position.copy(camera.position).add(forward.multiplyScalar(1.15));
+          xrCardGroup.position.copy(camera.position).add(forward.multiplyScalar(1.6));
           xrCardGroup.quaternion.copy(camera.quaternion);
           scene.add(xrCardGroup);
         }
@@ -527,7 +527,19 @@
         cameraTestBtn.addEventListener("click", stopXrSession);
         window.addEventListener("pagehide", stopXrSession);
 
+        const demoPresetFromUrl = new URLSearchParams(window.location.search).get("demo");
+        if (presets[demoPresetFromUrl]) {
+          demoCategory.value = demoPresetFromUrl;
+          demoMessage.value = presets[demoPresetFromUrl].defaultMessage;
+        }
+
         renderDemoPreview(false);
+        if (presets[demoPresetFromUrl]) {
+          setArMode(true);
+          requestAnimationFrame(() => {
+            document.getElementById("simulasi-ar").scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        }
 
         // 2. Catalog Filtering & Live Search (Abadikan-style Katalog Section)
         const filterButtons = document.querySelectorAll(".filter-btn");
@@ -573,24 +585,6 @@
           catalogSearchInput.value = "";
           filterButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-filter") === "all"));
           applyCatalogFilter();
-        });
-
-        // 3. Preview Button from Catalog -> Scroll to Simulator & Activate
-        document.querySelectorAll(".js-preview-card").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const presetKey = btn.getAttribute("data-preset") || "interactive";
-            if (!presets[presetKey]) return;
-            demoCategory.value = presetKey;
-            renderDemoPreview(true);
-            setArMode(true);
-            const demoSection = document.getElementById("simulasi-ar");
-            const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-            try {
-              demoSection.scrollIntoView({ behavior, block: "start" });
-            } catch (_) {
-              demoSection.scrollIntoView();
-            }
-          });
         });
 
         // 4. Mayar Checkout Modal Logic

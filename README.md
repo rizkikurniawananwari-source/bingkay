@@ -10,7 +10,7 @@ Prototype terdiri dari:
 - `public/admin-panel.html` — panel admin.
 - `public/assets/css/` dan `public/assets/js/` — stylesheet dan interaksi untuk tiap halaman.
 
-Demo SLAM kartu mendukung semua delapan format katalog: Interactive Gift (konfeti), Songs For You (vinyl dan polaroid), Couple Receipt (struk), Memory Map (timeline), Sorry Note (kelopak), Birthday Gift (kue dan lilin), Graduation (toga), serta Festive (lentera dan bunga). Pilih format, ubah nama atau pesan, lalu mulai AR untuk melihat kartu dan objek 3D yang sesuai.
+Demo kartu mendukung semua delapan format katalog: Interactive Gift (konfeti), Songs For You (vinyl dan polaroid), Couple Receipt (struk), Memory Map (timeline), Sorry Note (kelopak), Birthday Gift (kue dan lilin), Graduation (toga), serta Festive (lentera dan bunga). Tombol Demo membuka tab baru langsung ke format terpilih. Di sana, ubah nama atau pesan dan mulai AR untuk melihat kartu dan objek 3D yang sesuai.
 
 ## Menjalankan
 
@@ -24,7 +24,8 @@ Prototype ini memuat chunk binary melalui jsDelivr CDN; untuk deployment produks
 ## Batasan demo AR saat ini
 
 - AR memerlukan browser/perangkat mobile yang didukung, HTTPS, izin kamera, WebGL, dan jaringan untuk memuat engine.
-- Kartu ditempatkan sekitar 1,15 m di depan posisi kamera awal; belum ada UI tap-to-place atau deteksi plane eksplisit.
+- Kartu ditempatkan sekitar 1,6 m di depan posisi kamera awal; belum ada UI tap-to-place atau deteksi plane eksplisit.
+- Tampilan kamera mempertahankan seluruh bidang pandang dengan letterboxing jika rasio kamera dan panel berbeda.
 - `trackingStatus` dari XR Controller ditampilkan sebagai status tracking. Hasil stabilitas bergantung pada cahaya, tekstur lingkungan, perangkat, dan browser.
 - Tidak ada image target, VPS, Maps, atau hand tracking.
 - UI pembayaran Mayar dan order tetap simulasi front-end; data lintas halaman memakai `localStorage` pada browser/origin yang sama.
