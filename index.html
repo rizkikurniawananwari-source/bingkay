@@ -37,7 +37,7 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-5" />
+    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-6" />
   </head>
   <body>
     <!-- TOP BAR: 3-Zone Contract -->
@@ -179,9 +179,9 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
             <div class="meta-line" id="catalogResultCount">Menampilkan 8 tema · geser untuk melihat</div>
           </div>
 
-          <!-- Grid 8 Produk Katalog (Pola Serupa Abadikan Digital Gifts + AR) -->
+          <!-- Grid / Carousel 8 Produk Katalog -->
           <div
-            class="row g-4"
+            class="catalog-grid"
             id="catalogGrid"
             role="region"
             aria-label="Daftar kartu. Geser horizontal pada ponsel untuk melihat semua tema."
@@ -189,12 +189,12 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
           >
             <!-- 1. Interactive Gift (PIN Rahasia, Galeri, Musik, Surat, Konfeti AR) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="interactive"
               data-keywords="interactive gift pin rahasia kejutan ulang tahun konfeti ar"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="gift-art-stage">
+              <article class="catalog-card">
+                <div class="catalog-visual">
                   <div class="mini-pin-card">
                     <div class="meta-line" style="font-size: 11px">Masukkan PIN Rahasia</div>
                     <div class="mini-pin-dots" aria-hidden="true">
@@ -203,34 +203,36 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
                       <span class="filled"></span>
                       <span></span>
                     </div>
-                    <div class="font-mono-num small text-muted" style="font-size: 10px">
+                    <div class="font-mono-num text-muted" style="font-size: 10px">
                       Sambutan · Galeri · Konfeti AR
                     </div>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Interactive Gift · Multi-Layar AR</div>
-                  <h3 class="h5 fw-bold mb-2">Interactive Gift</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Kado kejutan berlapis: kunci PIN rahasia, galeri foto, pemutar musik, surat
-                    digital, dan efek konfeti 3D AR di akhir.
-                  </p>
-                  <div class="meta-line mb-3">PIN Rahasia · Musik · Galeri Foto</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 38.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Interactive Gift · Multi-Layar AR</div>
+                    <h3 class="catalog-title">Interactive Gift</h3>
+                    <p class="catalog-desc">
+                      Kado kejutan berlapis: kunci PIN rahasia, galeri foto, pemutar musik, surat
+                      digital, dan efek konfeti 3D AR di akhir.
+                    </p>
+                    <div class="catalog-features">PIN Rahasia · Musik · Galeri Foto</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 38.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=interactive#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="interactive"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Interactive Gift AR"
                         data-price="38000"
                       >
@@ -244,12 +246,12 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 2. Songs For You (Vinyl Player, Polaroid, Words From My Heart) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="music-story"
               data-keywords="songs for you vinyl musik polaroid lagu kita anniversary pasangan"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="gift-art-stage">
+              <article class="catalog-card">
+                <div class="catalog-visual">
                   <div class="mini-vinyl-wrap">
                     <div class="mini-vinyl-disc" aria-hidden="true"></div>
                     <div class="text-start overflow-hidden">
@@ -259,29 +261,31 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
                     </div>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Musik &amp; Cerita · Vinyl AR</div>
-                  <h3 class="h5 fw-bold mb-2">Songs For You</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Format album kenangan dengan piringan hitam (vinyl) berputar 3D, pesan tulus
-                    personal, dan kumpulan foto polaroid.
-                  </p>
-                  <div class="meta-line mb-3">Vinyl Player · Polaroid · Pesan Hati</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 38.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Musik &amp; Cerita · Vinyl AR</div>
+                    <h3 class="catalog-title">Songs For You</h3>
+                    <p class="catalog-desc">
+                      Format album kenangan dengan piringan hitam (vinyl) berputar 3D, pesan tulus
+                      personal, dan kumpulan foto polaroid.
+                    </p>
+                    <div class="catalog-features">Vinyl Player · Polaroid · Pesan Hati</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 38.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=songs#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="songs"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Songs For You AR"
                         data-price="38000"
                       >
@@ -295,12 +299,12 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 3. Couple Receipt (Struk Cinta Unik + QR AR) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="music-story"
               data-keywords="couple receipt struk belanja pasangan lucu kasual anniversary"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="gift-art-stage">
+              <article class="catalog-card">
+                <div class="catalog-visual">
                   <div class="mini-receipt">
                     <div class="text-center fw-bold border-bottom pb-1 mb-1">COUPLE RECEIPT</div>
                     <div class="d-flex justify-content-between"><span>Kopi Pertama</span><span>14/02</span></div>
@@ -309,29 +313,31 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
                     <div class="border-top mt-1 pt-1 text-center fw-bold">TERIMA KASIH</div>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Musik &amp; Cerita · Struk AR</div>
-                  <h3 class="h5 fw-bold mb-2">Couple Receipt</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Pesan kasih sayang yang dikemas unik seperti struk belanja kasir berisi daftar
-                    momen lucu dan tanggal penting kalian.
-                  </p>
-                  <div class="meta-line mb-3">Format Struk · Tanggal Spesial · QR</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 29.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Musik &amp; Cerita · Struk AR</div>
+                    <h3 class="catalog-title">Couple Receipt</h3>
+                    <p class="catalog-desc">
+                      Pesan kasih sayang yang dikemas unik seperti struk belanja kasir berisi daftar
+                      momen lucu dan tanggal penting kalian.
+                    </p>
+                    <div class="catalog-features">Format Struk · Tanggal Spesial · QR</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 29.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=receipt#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="receipt"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Couple Receipt AR"
                         data-price="29000"
                       >
@@ -345,46 +351,48 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 4. Memory Map (Timeline Kenangan Geser) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="music-story"
               data-keywords="memory map timeline perjalanan ldr kenangan suara"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="gift-art-stage">
+              <article class="catalog-card">
+                <div class="catalog-visual">
                   <div class="mini-timeline-card">
-                    <div class="font-mono-num small fw-bold mb-2" style="color: var(--accent); font-size: 11px">
+                    <div class="font-mono-num fw-bold mb-1" style="color: #1A5D57; font-size: 10px">
                       MEMORY MAP · 01 → 03
                     </div>
-                    <div class="d-flex flex-column gap-1 small" style="font-size: 11px">
+                    <div class="d-flex flex-column gap-1" style="font-size: 10px; line-height: 1.3">
                       <div class="border-bottom pb-1">01. Pertemuan Pertama</div>
                       <div class="border-bottom pb-1">02. Pesan Suara Favorit</div>
                       <div>03. Momen Paling Berkesan</div>
                     </div>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Musik &amp; Cerita · Timeline AR</div>
-                  <h3 class="h5 fw-bold mb-2">Memory Map</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Peta perjalanan kenangan bernomor dari momen pertama hingga hari ini yang bisa
-                    digeser disertai catatan suara.
-                  </p>
-                  <div class="meta-line mb-3">Timeline · Pesan Suara · Cocok LDR</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 45.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Musik &amp; Cerita · Timeline AR</div>
+                    <h3 class="catalog-title">Memory Map</h3>
+                    <p class="catalog-desc">
+                      Peta perjalanan kenangan bernomor dari momen pertama hingga hari ini yang bisa
+                      digeser disertai catatan suara.
+                    </p>
+                    <div class="catalog-features">Timeline · Pesan Suara · Cocok LDR</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 45.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=memory#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="memory"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Memory Map AR"
                         data-price="45000"
                       >
@@ -398,43 +406,45 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 5. Sorry Note (Permintaan Maaf + Kelopak Bunga AR) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="interactive"
               data-keywords="sorry note permintaan maaf bunga baikan tulus"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="gift-art-stage">
+              <article class="catalog-card">
+                <div class="catalog-visual">
                   <div class="mini-pin-card">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0f766e" stroke-width="1.6" class="mb-1" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1A5D57" stroke-width="1.6" class="mb-1" aria-hidden="true">
                       <path d="M12 21c4-3 7-6.5 7-10a5 5 0 0 0-7-4.5A5 5 0 0 0 5 11c0 3.5 3 7 7 10z" />
                     </svg>
                     <div class="fw-bold small">Sorry Note</div>
-                    <div class="meta-line" style="font-size: 11px">Surat Maaf &amp; Kelopak Bunga 3D</div>
+                    <div class="meta-line" style="font-size: 10.5px">Surat Maaf &amp; Kelopak Bunga 3D</div>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Interactive Gift · Surat AR</div>
-                  <h3 class="h5 fw-bold mb-2">Sorry Note</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Kartu permintaan maaf tulus dengan alur cerita tenang dan animasi taburan kelopak
-                    bunga 3D saat kata maaf diterima.
-                  </p>
-                  <div class="meta-line mb-3">Story Tenang · Efek Kelopak Bunga</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 29.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Interactive Gift · Surat AR</div>
+                    <h3 class="catalog-title">Sorry Note</h3>
+                    <p class="catalog-desc">
+                      Kartu permintaan maaf tulus dengan alur cerita tenang dan animasi taburan kelopak
+                      bunga 3D saat kata maaf diterima.
+                    </p>
+                    <div class="catalog-features">Story Tenang · Efek Kelopak Bunga</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 29.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=sorry#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="sorry"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Sorry Note AR"
                         data-price="29000"
                       >
@@ -448,45 +458,47 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 6. Narra Series — Birthday Gift AR -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="narra"
               data-keywords="narra birthday gift ulang tahun kue lilin konfeti"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="media-frame rounded-0" style="aspect-ratio: 4/3">
+              <article class="catalog-card">
+                <div class="catalog-visual catalog-visual--media">
                   <img
                     src="./assets/images/catalog_birthday_ar_1796746422779.jpg"
                     alt="Narra Birthday Gift Kartu Ucapan Ulang Tahun AR"
                     referrerpolicy="no-referrer"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
                   />
-                  <div class="media-fallback">
-                    <strong>Narra - Birthday Gift</strong>
+                  <div class="catalog-visual-fallback">
+                    <strong>Narra — Birthday Gift</strong>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Narra Series · Ulang Tahun AR</div>
-                  <h3 class="h5 fw-bold mb-2">Narra — Birthday Gift</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Kartu ucapan ulang tahun bergaya editorial modern dengan kue 3D menyala, musik
-                    ceria, dan stiker QR kado.
-                  </p>
-                  <div class="meta-line mb-3">Kue 3D · Musik Ceria · QR Cetak</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 35.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Narra Series · Ulang Tahun AR</div>
+                    <h3 class="catalog-title">Narra — Birthday Gift</h3>
+                    <p class="catalog-desc">
+                      Kartu ucapan ulang tahun bergaya editorial modern dengan kue 3D menyala, musik
+                      ceria, dan stiker QR kado.
+                    </p>
+                    <div class="catalog-features">Kue 3D · Musik Ceria · QR Cetak</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 35.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=birthday#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="birthday"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Narra — Birthday Gift AR"
                         data-price="35000"
                       >
@@ -500,45 +512,47 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 7. Narra Series — Graduation AR -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="narra"
               data-keywords="narra graduation wisuda kelulusan toga buket"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="media-frame rounded-0" style="aspect-ratio: 4/3">
+              <article class="catalog-card">
+                <div class="catalog-visual catalog-visual--media">
                   <img
                     src="./assets/images/catalog_graduation_ar_1796746421208.jpg"
                     alt="Narra Graduation Kartu Ucapan Wisuda AR"
                     referrerpolicy="no-referrer"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
                   />
-                  <div class="media-fallback">
-                    <strong>Narra - Graduation</strong>
+                  <div class="catalog-visual-fallback">
+                    <strong>Narra — Graduation</strong>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Narra Series · Wisuda AR</div>
-                  <h3 class="h5 fw-bold mb-2">Narra — Graduation</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Ucapan kelulusan dengan animasi topi toga 3D berputar dan bingkai foto wisudawan
-                    untuk ditempel di buket.
-                  </p>
-                  <div class="meta-line mb-3">Topi Toga 3D · Foto Wisudawan</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 35.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Narra Series · Wisuda AR</div>
+                    <h3 class="catalog-title">Narra — Graduation</h3>
+                    <p class="catalog-desc">
+                      Ucapan kelulusan dengan animasi topi toga 3D berputar dan bingkai foto wisudawan
+                      untuk ditempel di buket.
+                    </p>
+                    <div class="catalog-features">Topi Toga 3D · Foto Wisudawan</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 35.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=graduation#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="graduation"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Narra — Graduation AR"
                         data-price="35000"
                       >
@@ -552,45 +566,47 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
 
             <!-- 8. Narra Series — Festive & Thank You AR (Hampers / Hari Raya / Klasik) -->
             <div
-              class="col-sm-6 col-xl-3 catalog-item"
+              class="catalog-item"
               data-category="festive narra"
               data-keywords="narra klasik festive christmas lebaran hari raya terima kasih hampers kado"
             >
-              <article class="hairline-card h-100 d-flex flex-column overflow-hidden">
-                <div class="media-frame rounded-0" style="aspect-ratio: 4/3">
+              <article class="catalog-card">
+                <div class="catalog-visual catalog-visual--media">
                   <img
                     src="./assets/images/catalog_thankyou_ar_1796746778149.jpg"
                     alt="Narra Klasik & Festive Terima Kasih AR"
                     referrerpolicy="no-referrer"
                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
                   />
-                  <div class="media-fallback">
-                    <strong>Narra - Klasik &amp; Festive</strong>
+                  <div class="catalog-visual-fallback">
+                    <strong>Narra — Klasik &amp; Festive</strong>
                   </div>
                 </div>
-                <div class="p-4 d-flex flex-column flex-grow-1">
-                  <div class="meta-line mb-1">Narra &amp; Hampers · Klasik AR</div>
-                  <h3 class="h5 fw-bold mb-2">Narra — Klasik &amp; Festive</h3>
-                  <p class="text-secondary small mb-3 flex-grow-1">
-                    Edisi fleksibel untuk ucapan Terima Kasih, Hari Raya, Natal, atau kartu ucapan di
-                    dalam kotak hampers bisnis.
-                  </p>
-                  <div class="meta-line mb-3">Bunga &amp; Lentera 3D · Siap Cetak QR</div>
-                  <div class="d-flex align-items-center justify-content-between pt-3 border-top gap-2">
-                    <span class="font-mono-num fw-bold fs-5">Rp 38.000</span>
-                    <div class="d-flex gap-2">
+                <div class="catalog-body">
+                  <div class="catalog-content">
+                    <div class="catalog-kicker">Narra &amp; Hampers · Klasik AR</div>
+                    <h3 class="catalog-title">Narra — Klasik &amp; Festive</h3>
+                    <p class="catalog-desc">
+                      Edisi fleksibel untuk ucapan Terima Kasih, Hari Raya, Natal, atau kartu ucapan di
+                      dalam kotak hampers bisnis.
+                    </p>
+                    <div class="catalog-features">Bunga &amp; Lentera 3D · Siap Cetak QR</div>
+                  </div>
+                  <div class="catalog-footer">
+                    <span class="catalog-price font-mono-num">Rp 38.000</span>
+                    <div class="catalog-actions">
                       <a
                         href="./?demo=festive#simulasi-ar"
                         target="_blank"
                         rel="noopener"
-                        class="btn btn-outline-clean btn-sm px-2 py-2 js-preview-card"
+                        class="btn-catalog-outline js-preview-card"
                         data-preset="festive"
                       >
                         Demo
                       </a>
                       <button
                         type="button"
-                        class="btn btn-accent btn-sm px-3 py-2 js-order-card"
+                        class="btn-catalog-primary js-order-card"
                         data-title="Narra — Klasik & Festive AR"
                         data-price="38000"
                       >
@@ -1159,6 +1175,6 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
       data-preload-chunks="slam: https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr-slam.js"
     ></script>
 
-    <script src="./assets/js/landing.js?v=20261209-3"></script>
+    <script src="./assets/js/landing.js?v=20261209-4"></script>
   </body>
 </html>

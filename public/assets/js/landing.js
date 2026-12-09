@@ -543,6 +543,7 @@
 
         // 2. Catalog Filtering & Live Search (Abadikan-style Katalog Section)
         const filterButtons = document.querySelectorAll(".filter-btn");
+        const catalogGrid = document.getElementById("catalogGrid");
         const catalogItems = document.querySelectorAll(".catalog-item");
         const catalogSearchInput = document.getElementById("catalogSearchInput");
         const catalogResultCount = document.getElementById("catalogResultCount");
@@ -551,7 +552,7 @@
 
         let activeFilter = "all";
 
-        function applyCatalogFilter() {
+        function applyCatalogFilter(resetScroll = false) {
           const query = catalogSearchInput.value.trim().toLowerCase();
           let visibleCount = 0;
 
@@ -565,10 +566,14 @@
             if (show) visibleCount += 1;
           });
 
-          const countLabel = window.matchMedia("(max-width: 575.98px)").matches
+          const countLabel = window.matchMedia("(max-width: 767.98px)").matches
             ? visibleCount + " tema · geser untuk melihat"
             : visibleCount + " desain siap pakai";
           catalogResultCount.textContent = "Menampilkan " + countLabel;
+          if (catalogGrid) {
+            catalogGrid.classList.toggle("d-none", visibleCount === 0);
+            if (resetScroll) catalogGrid.scrollLeft = 0;
+          }
           catalogEmptyState.classList.toggle("d-none", visibleCount > 0);
         }
 
@@ -577,21 +582,21 @@
             filterButtons.forEach((b) => b.classList.remove("active"));
             btn.classList.add("active");
             activeFilter = btn.getAttribute("data-filter") || "all";
-            applyCatalogFilter();
+            applyCatalogFilter(true);
           });
         });
 
-        catalogSearchInput.addEventListener("input", applyCatalogFilter);
+        catalogSearchInput.addEventListener("input", () => applyCatalogFilter(true));
 
         resetCatalogFilterBtn.addEventListener("click", () => {
           activeFilter = "all";
           catalogSearchInput.value = "";
           filterButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-filter") === "all"));
-          applyCatalogFilter();
+          applyCatalogFilter(true);
         });
 
         applyCatalogFilter();
-        window.addEventListener("resize", applyCatalogFilter);
+        window.addEventListener("resize", () => applyCatalogFilter(false));
 
         // 4. Mayar Checkout Modal Logic
         const mayarModalEl = document.getElementById("mayarCheckoutModal");

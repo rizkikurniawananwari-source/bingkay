@@ -163,8 +163,9 @@
       }
 
       @media (hover: hover) and (pointer: fine) {
-        .catalog-item > article:hover {
+        .catalog-card:hover {
           transform: translateY(-3px);
+          border-color: #c9bda9;
           box-shadow: 0 18px 36px -26px rgba(32, 45, 40, 0.5);
         }
       }
@@ -316,96 +317,324 @@
         box-shadow: 0 2px 8px rgba(32, 45, 40, 0.09);
       }
 
-      /* Custom Visual Thumbnails for Special Digital Gift Formats */
-      .gift-art-stage {
-        aspect-ratio: 4 / 3;
-        background-color: #f3efe7;
+      /* =========================================================
+         KATALOG PRODUK: Mobile Horizontal Carousel + Desktop Grid
+         ========================================================= */
+      .catalog-grid {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 0.9rem;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        margin-inline: -0.75rem;
+        padding: 0.25rem 0.75rem 1rem;
+        scroll-padding-inline: 0.75rem;
+      }
+
+      .catalog-grid::-webkit-scrollbar {
+        display: none;
+      }
+
+      .catalog-grid:focus-visible {
+        outline: 2px solid #1A5D57;
+        outline-offset: 3px;
+      }
+
+      .catalog-grid > .catalog-item {
+        flex: 0 0 78%;
+        min-width: 275px;
+        max-width: 340px;
+        scroll-snap-align: start;
+        display: flex;
+      }
+
+      @media (min-width: 768px) {
+        .catalog-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 1.25rem;
+          overflow: visible;
+          margin-inline: 0;
+          padding: 0.25rem 0 0;
+        }
+
+        .catalog-grid > .catalog-item {
+          min-width: 0;
+          max-width: none;
+          width: auto;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        .catalog-grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 1.5rem;
+        }
+      }
+
+      .catalog-card {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background-color: #ffffff;
+        border: 1px solid var(--border-hairline);
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 28px -24px rgba(32, 45, 40, 0.42);
+        transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+          box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* Kotak Visual Atas: Seragam 160px untuk semua 8 kartu */
+      .catalog-visual {
+        height: 160px;
+        flex-shrink: 0;
+        background: linear-gradient(145deg, #f3f4f6 0%, #eaedf0 100%);
         border-bottom: 1px solid var(--border-hairline);
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 1.25rem;
+        padding: 0.85rem 1rem;
         overflow: hidden;
+        position: relative;
       }
 
+      .catalog-visual--media {
+        padding: 0;
+      }
+
+      .catalog-visual--media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .catalog-visual-fallback {
+        display: none;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 1rem;
+        color: var(--ink-secondary);
+        background: linear-gradient(145deg, #f3f4f6 0%, #e5e7eb 100%);
+      }
+
+      /* Isi Kartu: Flexbox vertikal rata bawah */
+      .catalog-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 1rem 1.125rem 1.125rem;
+      }
+
+      .catalog-content {
+        min-width: 0;
+      }
+
+      .catalog-kicker {
+        font-size: 12px;
+        line-height: 1.3;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 0.35rem;
+      }
+
+      .catalog-title {
+        font-family: "Fraunces", Georgia, serif;
+        font-size: clamp(1rem, 1.35vw, 1.125rem);
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--ink-primary);
+        margin: 0 0 0.45rem;
+      }
+
+      .catalog-desc {
+        font-size: 0.875rem;
+        line-height: 1.45;
+        color: var(--ink-secondary);
+        margin: 0 0 0.7rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        min-height: calc(1.45em * 2);
+      }
+
+      .catalog-features {
+        font-size: 12px;
+        line-height: 1.3;
+        color: var(--ink-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 0.85rem;
+      }
+
+      .catalog-footer {
+        border-top: 1px solid var(--border-hairline);
+        padding-top: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .catalog-price {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--ink-primary);
+        line-height: 1.2;
+      }
+
+      .catalog-actions {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.5rem;
+      }
+
+      .btn-catalog-outline {
+        background-color: #ffffff;
+        color: #1A5D57;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 0.825rem;
+        font-weight: 600;
+        min-height: 40px;
+        padding: 0.45rem 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+      }
+
+      .btn-catalog-outline:hover,
+      .btn-catalog-outline:focus-visible {
+        background-color: #f0fdfa;
+        border-color: #1A5D57;
+        color: #1A5D57;
+      }
+
+      .btn-catalog-primary {
+        background-color: #1A5D57;
+        color: #ffffff;
+        border: 1px solid #1A5D57;
+        border-radius: 10px;
+        font-size: 0.825rem;
+        font-weight: 600;
+        min-height: 40px;
+        padding: 0.45rem 0.65rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 160ms ease, border-color 160ms ease;
+      }
+
+      .btn-catalog-primary:hover,
+      .btn-catalog-primary:focus-visible {
+        background-color: #144843;
+        border-color: #144843;
+        color: #ffffff;
+      }
+
+      @media (max-width: 767.98px) {
+        .btn-catalog-outline,
+        .btn-catalog-primary {
+          min-height: 44px;
+        }
+      }
+
+      /* Miniature UI Previews inside .catalog-visual (160px height) */
       .mini-pin-card,
       .mini-vinyl-wrap,
       .mini-timeline-card,
       .mini-receipt {
         border-color: var(--border-hairline);
-        border-radius: 0.85rem;
-        box-shadow: 0 10px 24px -20px rgba(32, 45, 40, 0.55);
+        border-radius: 0.75rem;
+        box-shadow: 0 8px 20px -16px rgba(32, 45, 40, 0.5);
       }
 
       .mini-receipt {
-        width: 175px;
+        width: 165px;
         background: #ffffff;
         border: 1px solid #cbd5e1;
-        padding: 0.85rem 0.9rem;
+        padding: 0.55rem 0.7rem;
         font-family: "JetBrains Mono", monospace;
-        font-size: 10px;
-        line-height: 1.45;
+        font-size: 9.5px;
+        line-height: 1.35;
         color: #0f172a;
-        box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.08);
       }
 
       .mini-vinyl-wrap {
         display: flex;
         align-items: center;
-        gap: 0.85rem;
+        gap: 0.75rem;
         background: #ffffff;
         border: 1px solid #cbd5e1;
-        border-radius: 0.625rem;
-        padding: 0.85rem 1rem;
+        padding: 0.65rem 0.85rem;
         width: 100%;
-        max-width: 245px;
+        max-width: 230px;
       }
 
       .mini-vinyl-disc {
-        width: 58px;
-        height: 58px;
+        width: 50px;
+        height: 50px;
         border-radius: 50%;
-        background: radial-gradient(circle, #f0fdfa 16%, #0f766e 17%, #0f766e 26%, #0f172a 28%, #1e293b 70%, #0f172a 100%);
+        background: radial-gradient(circle, #f0fdfa 16%, #1A5D57 17%, #1A5D57 26%, #0f172a 28%, #1e293b 70%, #0f172a 100%);
         flex-shrink: 0;
         border: 1px solid #0f172a;
       }
 
       .mini-pin-card {
         width: 100%;
-        max-width: 225px;
+        max-width: 215px;
         background: #ffffff;
         border: 1px solid var(--border-hairline);
-        border-radius: 0.625rem;
-        padding: 0.95rem;
+        padding: 0.7rem 0.85rem;
         text-align: center;
       }
 
       .mini-pin-dots {
         display: flex;
         justify-content: center;
-        gap: 0.45rem;
-        margin: 0.55rem 0;
+        gap: 0.4rem;
+        margin: 0.45rem 0;
       }
 
       .mini-pin-dots span {
-        width: 10px;
-        height: 10px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
-        border: 1.5px solid var(--accent);
+        border: 1.5px solid #1A5D57;
         background-color: #f0fdfa;
       }
 
       .mini-pin-dots span.filled {
-        background-color: var(--accent);
+        background-color: #1A5D57;
       }
 
       .mini-timeline-card {
         width: 100%;
-        max-width: 235px;
+        max-width: 225px;
         background: #ffffff;
         border: 1px solid #cbd5e1;
-        border-radius: 0.625rem;
-        padding: 0.9rem 1rem;
+        padding: 0.65rem 0.85rem;
       }
 
       /* Interactive AR & Format Demo Stage */
@@ -543,7 +772,10 @@
         .ar-card-surface,
         .ar-hologram,
         .btn-accent,
+        .btn-catalog-outline,
+        .btn-catalog-primary,
         .hairline-card,
+        .catalog-card,
         .spin-vinyl {
           transition: none !important;
           animation: none !important;
@@ -576,37 +808,6 @@
         .site-header > .container {
           padding-left: max(1rem, env(safe-area-inset-left, 0px));
           padding-right: max(1rem, env(safe-area-inset-right, 0px));
-        }
-
-        #catalogGrid {
-          flex-wrap: nowrap;
-          gap: 0;
-          margin: 0 -0.75rem;
-          padding: 0.25rem 0.75rem 1rem;
-          overflow-x: auto;
-          overscroll-behavior-x: contain;
-          scroll-snap-type: x mandatory;
-          scroll-padding-inline: 0.75rem;
-          -webkit-overflow-scrolling: touch;
-          scrollbar-width: none;
-        }
-
-        #catalogGrid::-webkit-scrollbar {
-          display: none;
-        }
-
-        #catalogGrid > .catalog-item {
-          flex: 0 0 86%;
-          width: 86%;
-          max-width: none;
-          padding-right: 0.45rem;
-          padding-left: 0.45rem;
-          scroll-snap-align: start;
-        }
-
-        #catalogGrid:focus-visible {
-          outline: 2px solid var(--accent);
-          outline-offset: 3px;
         }
 
         .ar-stage {
@@ -710,51 +911,6 @@
           width: 100%;
           padding-left: 0.25rem;
           font-size: 0.78rem;
-        }
-
-        .catalog-item > article {
-          border-radius: 1rem;
-          border-color: #e8e1d6;
-          box-shadow: 0 12px 28px -24px rgba(32, 45, 40, 0.5);
-        }
-
-        .gift-art-stage {
-          aspect-ratio: 16 / 9;
-          min-height: 180px;
-          margin: 0.75rem 0.75rem 0;
-          border: 0;
-          border-radius: 0.75rem;
-          background: linear-gradient(145deg, #f3efe7, #ece5d8);
-        }
-
-        .catalog-item article > .p-4 {
-          padding: 1.1rem !important;
-        }
-
-        .catalog-item article > .p-4 > p {
-          display: -webkit-box;
-          min-height: 4.5em;
-          overflow: hidden;
-          -webkit-box-orient: vertical;
-          -webkit-line-clamp: 3;
-        }
-
-        .catalog-item article .border-top.d-flex {
-          flex-wrap: wrap;
-          row-gap: 0.75rem;
-        }
-
-        .catalog-item article .border-top.d-flex > .d-flex {
-          flex: 1 1 100%;
-        }
-
-        .catalog-item article .border-top.d-flex > .d-flex > .btn {
-          flex: 1 1 50%;
-        }
-
-        .catalog-item .btn-sm.btn-accent,
-        .catalog-item .btn-sm.btn-outline-clean {
-          min-height: 44px;
         }
 
         #ar-mobil .col-lg-5 .btn {
