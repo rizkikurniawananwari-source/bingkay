@@ -565,7 +565,10 @@
             if (show) visibleCount += 1;
           });
 
-          catalogResultCount.textContent = "Menampilkan " + visibleCount + " desain siap pakai";
+          const countLabel = window.matchMedia("(max-width: 575.98px)").matches
+            ? visibleCount + " tema · geser untuk melihat"
+            : visibleCount + " desain siap pakai";
+          catalogResultCount.textContent = "Menampilkan " + countLabel;
           catalogEmptyState.classList.toggle("d-none", visibleCount > 0);
         }
 
@@ -586,6 +589,9 @@
           filterButtons.forEach((b) => b.classList.toggle("active", b.getAttribute("data-filter") === "all"));
           applyCatalogFilter();
         });
+
+        applyCatalogFilter();
+        window.addEventListener("resize", applyCatalogFilter);
 
         // 4. Mayar Checkout Modal Logic
         const mayarModalEl = document.getElementById("mayarCheckoutModal");
