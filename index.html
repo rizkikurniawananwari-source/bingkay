@@ -37,7 +37,7 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-6" />
+    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-7" />
   </head>
   <body>
     <!-- TOP BAR: 3-Zone Contract -->
@@ -1165,16 +1165,15 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
     ></script>
 
     <!-- Landing page interactions -->
-    <!-- 8th Wall MIT engine framework + separately licensed SLAM binary module.
-         SLAM is NOT part of the MIT source package; see README for license notes. -->
+    <!-- 8th Wall binary runtime + SLAM chunk (version-matched) -->
     <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" crossorigin="anonymous"></script>
     <script
       async
       crossorigin="anonymous"
-      src="https://cdn.jsdelivr.net/npm/@8thwall/engine@0.1.0/dist/xr.js"
-      data-preload-chunks="slam: https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr-slam.js"
+      src="https://cdn.jsdelivr.net/npm/@8thwall/engine-binary@1/dist/xr.js"
+      data-preload-chunks="slam"
     ></script>
 
-    <script src="./assets/js/landing.js?v=20261209-4"></script>
+    <script src="./assets/js/landing.js?v=20261209-5"></script>
   </body>
 </html>

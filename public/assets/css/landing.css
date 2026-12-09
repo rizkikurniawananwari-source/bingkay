@@ -667,22 +667,23 @@
 
       .ar-stage.xr-running {
         background: #07111f;
-        padding: 1rem;
+        padding: 0;
+        display: block;
       }
 
-      .ar-stage.xr-running #camerafeed { display: block; }
-      .ar-stage.xr-running { display: block; }
+      .ar-stage.xr-running #camerafeed {
+        display: block;
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        touch-action: none;
+      }
+
       .ar-stage.xr-running > .d-flex { display: none !important; }
       .ar-stage.xr-running #arCardSurface,
       .ar-stage.xr-running .ar-hologram { display: none; }
-
-      .ar-stage.xr-running #camerafeed {
-        position: absolute !important;
-        inset: 0 !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: contain !important;
-      }
 
       .ar-card-surface {
         width: 100%;

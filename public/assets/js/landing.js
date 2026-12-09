@@ -120,7 +120,6 @@
         let isArActive = false;
         let xrRunning = false;
         let xrStarting = false;
-        let xrModulesRegistered = false;
         let xrCardGroup = null;
         let xrCardTexture = null;
         const xrAnimatedObjects = [];
@@ -133,10 +132,22 @@
           if (!arStage.classList.contains("xr-running")) return;
           const { width, height } = arStage.getBoundingClientRect();
           if (!width || !height) return;
-          cameraCanvas.style.setProperty("position", "absolute", "important");
-          cameraCanvas.style.setProperty("inset", "0", "important");
-          cameraCanvas.style.setProperty("width", width + "px", "important");
-          cameraCanvas.style.setProperty("height", height + "px", "important");
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const targetWidth = Math.max(1, Math.round(width * dpr));
+          const targetHeight = Math.max(1, Math.round(height * dpr));
+          try {
+            const xrScene = window.XR8?.Threejs?.xrScene?.();
+            if (xrScene?.renderer) {
+              if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
+                xrScene.renderer.setSize(targetWidth, targetHeight, false);
+              }
+              return;
+            }
+          } catch (_) {}
+          if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
+            cameraCanvas.width = targetWidth;
+            cameraCanvas.height = targetHeight;
+          }
         }
 
         function watchXrStageSize() {
@@ -155,7 +166,6 @@
           xrStageResizeObserver = null;
           window.removeEventListener("resize", syncXrCanvasSize);
           window.visualViewport?.removeEventListener("resize", syncXrCanvasSize);
-          ["position", "inset", "width", "height"].forEach((property) => cameraCanvas.style.removeProperty(property));
         }
 
         function setArMode(active) {
@@ -167,7 +177,7 @@
         function setXrStatus(message, isError = false) {
           cameraNotice.textContent = message;
           cameraNotice.style.background = isError ? "rgba(153,27,27,.92)" : "rgba(15,23,42,.82)";
-          cameraNotice.classList.toggle("d-none", xrRunning && !isError);
+          cameraNotice.classList.remove("d-none");
         }
 
         const arThemes = {
@@ -238,14 +248,24 @@
 
         function createWorldCard() {
           const THREE = window.THREE;
-          const { scene, camera } = XR8.Threejs.xrScene();
+          const { scene, camera, renderer } = XR8.Threejs.xrScene();
           if (!scene || !camera) throw new Error("Scene AR belum siap.");
+
+          if (renderer) {
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.0;
+          }
 
           xrCardGroup = new THREE.Group();
           const cardCanvas = document.createElement("canvas");
-          cardCanvas.width = 900;
-          cardCanvas.height = 1200;
+          cardCanvas.width = 1024;
+          cardCanvas.height = 1365;
           xrCardTexture = new THREE.CanvasTexture(cardCanvas);
+          xrCardTexture.colorSpace = THREE.SRGBColorSpace;
+          xrCardTexture.minFilter = THREE.LinearMipmapLinearFilter;
+          xrCardTexture.magFilter = THREE.LinearFilter;
+          xrCardTexture.anisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 4);
           drawCardTexture();
 
           const cardMaterial = new THREE.MeshBasicMaterial({
@@ -256,10 +276,10 @@
 
           const theme = arThemes[demoCategory.value] || arThemes.interactive;
           const halo = new THREE.Mesh(
-            new THREE.TorusGeometry(0.49, 0.012, 12, 96),
-            new THREE.MeshBasicMaterial({ color: theme.glow, transparent: true, opacity: 0.9 })
+            new THREE.TorusGeometry(0.49, 0.012, 16, 96),
+            new THREE.MeshBasicMaterial({ color: theme.glow, transparent: true, opacity: 0.9, depthWrite: false })
           );
-          halo.position.z = -0.025;
+          halo.position.z = -0.04;
           xrCardGroup.add(halo);
 
           const effect = buildPresetEffect(THREE, demoCategory.value);
@@ -267,9 +287,9 @@
 
           const sparkleMaterial = new THREE.MeshBasicMaterial({ color: 0xfde68a });
           for (let i = 0; i < 8; i++) {
-            const sparkle = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 12), sparkleMaterial);
+            const sparkle = new THREE.Mesh(new THREE.SphereGeometry(0.018, 14, 14), sparkleMaterial);
             const angle = (Math.PI * 2 * i) / 8;
-            sparkle.position.set(Math.cos(angle) * 0.53, Math.sin(angle) * 0.53, 0.02);
+            sparkle.position.set(Math.cos(angle) * 0.53, Math.sin(angle) * 0.53, 0.04);
             xrCardGroup.add(sparkle);
           }
 
@@ -312,29 +332,31 @@
             }
             case "songs": {
               const record = new THREE.Group();
-              record.position.set(0.48, 0.2, 0.08);
+              record.position.set(0.48, 0.2, 0.09);
               group.add(record);
-              const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.025, 40), material(0x171923));
+              const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.024, 48), material(0x171923));
               disk.rotation.x = Math.PI / 2;
               record.add(disk);
-              const label = new THREE.Mesh(new THREE.CircleGeometry(0.07, 32), material(0xc4b5fd));
+              const label = new THREE.Mesh(new THREE.CircleGeometry(0.07, 36), material(0xc4b5fd));
               label.position.z = 0.016;
               record.add(label);
-              const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 16), material(0xf8fafc));
-              hole.position.z = 0.018;
+              const hole = new THREE.Mesh(new THREE.CircleGeometry(0.012, 20), material(0xf8fafc));
+              hole.position.z = 0.02;
               record.add(hole);
               xrAnimatedObjects.push({ object: record, kind: "spin", phase: 0 });
               for (let i = 0; i < 3; i++) {
-                const frame = add(new THREE.BoxGeometry(0.14, 0.18, 0.012), material(0xffffff), -0.48 + i * 0.07, -0.45 + i * 0.025, 0.07 + i * 0.01);
+                const frameZ = 0.06 + i * 0.032;
+                const frame = add(new THREE.BoxGeometry(0.14, 0.18, 0.01), material(0xffffff), -0.48 + i * 0.075, -0.45 + i * 0.025, frameZ);
                 frame.rotation.z = (i - 1) * 0.12;
-                add(new THREE.BoxGeometry(0.105, 0.09, 0.008), material([0xfbcfe8, 0xbfdbfe, 0xfde68a][i]), frame.position.x, frame.position.y + 0.02, frame.position.z + 0.01);
+                const photo = add(new THREE.BoxGeometry(0.105, 0.09, 0.004), material([0xfbcfe8, 0xbfdbfe, 0xfde68a][i]), frame.position.x, frame.position.y + 0.02, frameZ + 0.009);
+                photo.rotation.z = frame.rotation.z;
               }
               break;
             }
             case "receipt": {
-              const roll = add(new THREE.CylinderGeometry(0.07, 0.07, 0.48, 24), material(0xfffbeb), 0.48, -0.18, 0.08);
+              const roll = add(new THREE.CylinderGeometry(0.07, 0.07, 0.48, 32), material(0xfffbeb), 0.48, -0.18, 0.08);
               roll.rotation.z = Math.PI / 2;
-              for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.08, 0.008, 0.006), material(0xb45309), 0.48, -0.04 - i * 0.08, 0.15);
+              for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(0.08, 0.008, 0.006), material(0xb45309), 0.48, -0.04 - i * 0.08, 0.16);
               floating(0xf59e0b, -0.46, -0.5, 0.12, 0.018);
               break;
             }
@@ -461,61 +483,113 @@
           setXrStatus("Meminta izin kamera dan menyiapkan AR…");
           try {
             const XR8 = window.XR8;
+            // Make stage visible and size the canvas buffer BEFORE XR8.run() initializes WebGL.
+            xrRunning = true;
+            arStage.classList.add("xr-running");
+            syncXrCanvasSize();
+            watchXrStageSize();
+
             XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
-            if (!xrModulesRegistered) {
-              XR8.addCameraPipelineModules([
-                XR8.GlTextureRenderer.pipelineModule(),
-                XR8.Threejs.pipelineModule(),
-                XR8.XrController.pipelineModule(),
-                {
-                  name: "kartaar-world-card",
-                  onStart: () => {
-                    requestAnimationFrame(syncXrCanvasSize);
-                    createWorldCard();
+            XR8.clearCameraPipelineModules?.();
+            XR8.addCameraPipelineModules([
+              XR8.GlTextureRenderer.pipelineModule(),
+              XR8.Threejs.pipelineModule(),
+              XR8.XrController.pipelineModule(),
+              {
+                name: "kartaar-world-card",
+                onCameraStatusChange: ({ status }) => {
+                  if (status === "requesting") {
+                    setXrStatus("Izinkan akses kamera di browser…");
+                  } else if (status === "hasStream") {
+                    setXrStatus("Kamera terhubung. Mengaktifkan pelacakan AR…");
+                  } else if (status === "hasVideo") {
                     cameraNotice.classList.add("d-none");
-                  },
-                  onCanvasSizeChange: () => requestAnimationFrame(syncXrCanvasSize),
-                  onUpdate: () => {
-                    animateWorldEffects();
-                  },
-                  onException: (error) => setXrStatus("Kesalahan engine AR: " + (error?.message || "tidak diketahui"), true),
+                  } else if (status === "failed") {
+                    stopXrSession();
+                    setXrStatus("Akses kamera ditolak atau tidak tersedia. Periksa izin kamera browser.", true);
+                  }
                 },
-              ]);
-              xrModulesRegistered = true;
-            }
+                onStart: () => {
+                  syncXrCanvasSize();
+                  const { camera } = XR8.Threejs.xrScene() || {};
+                  if (camera) {
+                    camera.position.set(0, 1.35, 0);
+                    camera.quaternion.identity();
+                    XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
+                  }
+                  createWorldCard();
+                  cameraNotice.classList.add("d-none");
+                },
+                onCanvasSizeChange: ({ canvasWidth, canvasHeight }) => {
+                  const xrScene = XR8.Threejs.xrScene();
+                  if (xrScene?.renderer && canvasWidth && canvasHeight) {
+                    if (cameraCanvas.width !== canvasWidth || cameraCanvas.height !== canvasHeight) {
+                      xrScene.renderer.setSize(canvasWidth, canvasHeight, false);
+                    }
+                  }
+                  if (xrScene?.camera) {
+                    XR8.XrController.updateCameraProjectionMatrix({
+                      origin: xrScene.camera.position,
+                      facing: xrScene.camera.quaternion,
+                    });
+                  }
+                },
+                onUpdate: () => {
+                  animateWorldEffects();
+                },
+                onException: (error) => {
+                  stopXrSession();
+                  setXrStatus("Kesalahan engine AR: " + (error?.message || "Periksa izin kamera/WebGL."), true);
+                },
+              },
+            ]);
+
             XR8.run({
               canvas: cameraCanvas,
               cameraConfig: { direction: XR8.XrConfig.camera().BACK },
-              allowedDevices: XR8.XrConfig.device().MOBILE_AND_HEADSETS,
-              sessionConfiguration: { disableXrTablet: true },
+              allowedDevices: XR8.XrConfig.device().ANY,
+              glContextConfig: {
+                antialias: true,
+                powerPreference: "high-performance",
+              },
             });
-            xrRunning = true;
-            arStage.classList.add("xr-running");
-            watchXrStageSize();
             cameraTestBtn.disabled = false;
             cameraTestBtn.textContent = "Hentikan AR";
             toggleArBtn.textContent = "AR Aktif";
           } catch (error) {
+            stopXrSession();
             setXrStatus("Gagal memulai AR: " + (error?.message || "Periksa izin kamera/perangkat."), true);
-            try { window.XR8?.stop?.(); } catch (_) {}
           } finally {
             xrStarting = false;
-            toggleArBtn.disabled = false;
+            toggleArBtn.disabled = xrRunning;
           }
         }
 
         function stopXrSession() {
-          if (!xrRunning) return;
+          const wasRunning = xrRunning || arStage.classList.contains("xr-running");
           disposeWorldCard();
           try { window.XR8?.stop?.(); } catch (_) {}
+          try { window.XR8?.clearCameraPipelineModules?.(); } catch (_) {}
           stopWatchingXrStageSize();
           xrAnimatedObjects.length = 0;
           xrRunning = false;
           arStage.classList.remove("xr-running");
+          cameraTestBtn.disabled = true;
           cameraTestBtn.textContent = "Hentikan AR";
-          cameraNotice.classList.add("d-none");
+          toggleArBtn.disabled = false;
+          if (wasRunning) {
+            cameraNotice.classList.add("d-none");
+          }
           setArMode(false);
         }
+
+        document.addEventListener("visibilitychange", () => {
+          if (!xrRunning || !window.XR8) return;
+          try {
+            if (document.hidden) window.XR8.pause?.();
+            else window.XR8.resume?.();
+          } catch (_) {}
+        });
 
         demoCategory.addEventListener("change", () => renderDemoPreview(true));
         demoRecipient.addEventListener("input", () => { renderDemoPreview(false); updateWorldCard(); });
