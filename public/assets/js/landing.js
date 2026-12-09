@@ -492,6 +492,8 @@
           setXrStatus("Meminta izin kamera dan menyiapkan AR…");
           try {
             const XR8 = window.XR8;
+            // Match the BYD demo: the live camera uses the full phone viewport.
+            await enterArFullscreen();
             // Make stage visible and size the canvas buffer BEFORE XR8.run() initializes WebGL.
             xrRunning = true;
             xrCardAligned = false;
