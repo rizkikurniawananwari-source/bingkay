@@ -685,6 +685,78 @@
       .ar-stage.xr-running #arCardSurface,
       .ar-stage.xr-running .ar-hologram { display: none; }
 
+      .ar-fullscreen-btn {
+        position: absolute;
+        right: max(12px, env(safe-area-inset-right, 0px));
+        bottom: max(12px, env(safe-area-inset-bottom, 0px));
+        z-index: 6;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: rgba(15, 23, 42, 0.65);
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        -webkit-backdrop-filter: blur(8px);
+        backdrop-filter: blur(8px);
+        touch-action: manipulation;
+        transition: background-color 160ms ease, transform 160ms ease;
+      }
+
+      .ar-fullscreen-btn:hover,
+      .ar-fullscreen-btn:focus-visible {
+        background: rgba(26, 93, 87, 0.92);
+      }
+
+      .ar-fullscreen-btn:active {
+        transform: scale(0.95);
+      }
+
+      .ar-fullscreen-btn .ar-fs-compress {
+        display: none;
+      }
+
+      .ar-stage.is-fullscreen .ar-fullscreen-btn .ar-fs-expand,
+      .ar-stage:fullscreen .ar-fullscreen-btn .ar-fs-expand {
+        display: none;
+      }
+
+      .ar-stage.is-fullscreen .ar-fullscreen-btn .ar-fs-compress,
+      .ar-stage:fullscreen .ar-fullscreen-btn .ar-fs-compress {
+        display: block;
+      }
+
+      .ar-stage.is-fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        height: 100dvh !important;
+        min-height: 100dvh !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+        z-index: 1080 !important;
+      }
+
+      .ar-stage:fullscreen {
+        width: 100vw !important;
+        height: 100vh !important;
+        min-height: 100vh !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+      }
+
+      body.ar-fullscreen-lock {
+        overflow: hidden !important;
+        touch-action: none;
+      }
+
       .ar-card-surface {
         width: 100%;
         max-width: 350px;

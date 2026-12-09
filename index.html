@@ -37,7 +37,7 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
       rel="stylesheet"
     />
 
-    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-7" />
+    <link rel="stylesheet" href="./assets/css/landing.css?v=20261209-8" />
   </head>
   <body>
     <!-- TOP BAR: 3-Zone Contract -->
@@ -710,6 +710,21 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
               <div id="arStage" class="ar-stage">
                 <canvas id="camerafeed" aria-label="Tampilan kamera AR KartaAR"></canvas>
                 <div id="arCameraNotice" class="small text-center d-none" role="status" aria-live="polite" style="position:absolute;z-index:4;top:12px;left:12px;right:12px;background:rgba(15,23,42,.82);color:white;padding:8px;border-radius:8px"></div>
+                <button
+                  type="button"
+                  id="arFullscreenBtn"
+                  class="ar-fullscreen-btn"
+                  aria-label="Tampilkan AR layar penuh"
+                  aria-pressed="false"
+                  title="Layar penuh"
+                >
+                  <svg class="ar-fs-icon ar-fs-expand" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+                  </svg>
+                  <svg class="ar-fs-icon ar-fs-compress" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />
+                  </svg>
+                </button>
 
                 <!-- 3D Pop-up Hologram Layer -->
                 <div class="ar-hologram" aria-live="polite">
@@ -1174,6 +1189,6 @@ License: https://github.com/8thwall/engine/blob/main/LICENSE
       data-preload-chunks="slam"
     ></script>
 
-    <script src="./assets/js/landing.js?v=20261209-5"></script>
+    <script src="./assets/js/landing.js?v=20261209-6"></script>
   </body>
 </html>

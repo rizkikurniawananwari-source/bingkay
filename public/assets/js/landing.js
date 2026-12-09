@@ -120,13 +120,16 @@
         let isArActive = false;
         let xrRunning = false;
         let xrStarting = false;
+        let xrCardAligned = false;
         let xrCardGroup = null;
         let xrCardTexture = null;
         const xrAnimatedObjects = [];
         const cameraCanvas = document.getElementById("camerafeed");
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
+        const arFullscreenBtn = document.getElementById("arFullscreenBtn");
         let xrStageResizeObserver = null;
+        let isCssFullscreen = false;
 
         function syncXrCanvasSize() {
           if (!arStage.classList.contains("xr-running")) return;
@@ -295,10 +298,16 @@
 
           // Place the card at a comfortable viewing distance in front of the initial camera pose.
           // It then remains fixed in world space while SLAM tracks device motion.
-          const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-          xrCardGroup.position.copy(camera.position).add(forward.multiplyScalar(1.6));
-          xrCardGroup.quaternion.copy(camera.quaternion);
+          positionCardInFrontOfCamera(camera);
           scene.add(xrCardGroup);
+        }
+
+        function positionCardInFrontOfCamera(camera) {
+          const THREE = window.THREE;
+          if (!THREE || !xrCardGroup || !camera) return;
+          const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+          xrCardGroup.position.copy(camera.position).add(forward.multiplyScalar(1.45));
+          xrCardGroup.quaternion.copy(camera.quaternion);
         }
 
         function buildPresetEffect(THREE, key) {
@@ -485,6 +494,7 @@
             const XR8 = window.XR8;
             // Make stage visible and size the canvas buffer BEFORE XR8.run() initializes WebGL.
             xrRunning = true;
+            xrCardAligned = false;
             arStage.classList.add("xr-running");
             syncXrCanvasSize();
             watchXrStageSize();
@@ -535,6 +545,13 @@
                   }
                 },
                 onUpdate: () => {
+                  if (!xrCardAligned && xrCardGroup) {
+                    const { camera } = XR8.Threejs.xrScene() || {};
+                    if (camera && (Math.abs(camera.quaternion.x) > 0.02 || Math.abs(camera.quaternion.y) > 0.02 || Math.abs(camera.quaternion.z) > 0.02)) {
+                      positionCardInFrontOfCamera(camera);
+                      xrCardAligned = true;
+                    }
+                  }
                   animateWorldEffects();
                 },
                 onException: (error) => {
@@ -573,7 +590,9 @@
           stopWatchingXrStageSize();
           xrAnimatedObjects.length = 0;
           xrRunning = false;
+          xrCardAligned = false;
           arStage.classList.remove("xr-running");
+          if (isStageFullscreen()) exitArFullscreen();
           cameraTestBtn.disabled = true;
           cameraTestBtn.textContent = "Hentikan AR";
           toggleArBtn.disabled = false;
@@ -582,6 +601,74 @@
           }
           setArMode(false);
         }
+
+        function isNativeFullscreen() {
+          return (document.fullscreenElement || document.webkitFullscreenElement) === arStage;
+        }
+
+        function isStageFullscreen() {
+          return isNativeFullscreen() || isCssFullscreen;
+        }
+
+        function updateFullscreenUi() {
+          const active = isStageFullscreen();
+          arStage.classList.toggle("is-fullscreen", isCssFullscreen);
+          document.body.classList.toggle("ar-fullscreen-lock", isCssFullscreen);
+          if (arFullscreenBtn) {
+            arFullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
+            arFullscreenBtn.setAttribute("aria-label", active ? "Keluar dari layar penuh AR" : "Tampilkan AR layar penuh");
+            arFullscreenBtn.title = active ? "Keluar layar penuh" : "Layar penuh";
+          }
+          requestAnimationFrame(syncXrCanvasSize);
+        }
+
+        async function enterArFullscreen() {
+          const req = arStage.requestFullscreen || arStage.webkitRequestFullscreen;
+          if (typeof req === "function") {
+            try {
+              await req.call(arStage);
+              if (isNativeFullscreen()) {
+                updateFullscreenUi();
+                return;
+              }
+            } catch (_) {}
+          }
+          isCssFullscreen = true;
+          updateFullscreenUi();
+        }
+
+        async function exitArFullscreen() {
+          if (isNativeFullscreen()) {
+            const exit = document.exitFullscreen || document.webkitExitFullscreen;
+            if (typeof exit === "function") {
+              try { await exit.call(document); } catch (_) {}
+            }
+          }
+          isCssFullscreen = false;
+          updateFullscreenUi();
+        }
+
+        if (arFullscreenBtn) {
+          arFullscreenBtn.addEventListener("click", () => {
+            if (isStageFullscreen()) exitArFullscreen();
+            else enterArFullscreen();
+          });
+        }
+
+        document.addEventListener("fullscreenchange", updateFullscreenUi);
+        document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && isCssFullscreen) exitArFullscreen();
+        });
+
+        cameraCanvas.addEventListener("click", () => {
+          if (!xrRunning || !xrCardGroup) return;
+          const { camera } = window.XR8?.Threejs?.xrScene?.() || {};
+          if (camera) {
+            positionCardInFrontOfCamera(camera);
+            xrCardAligned = true;
+          }
+        });
 
         document.addEventListener("visibilitychange", () => {
           if (!xrRunning || !window.XR8) return;
