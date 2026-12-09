@@ -1,5 +1,5 @@
 {
-  "name": "KartaAR — Kartu Ucapan AR Interaktif",
+  "name": "Bingkay AR — Kartu Ucapan AR Interaktif",
   "description": "Platform kartu ucapan Augmented Reality untuk umum dengan pembayaran Mayar serta panel pelanggan dan admin mandiri.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

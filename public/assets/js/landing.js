@@ -245,7 +245,7 @@
           if (line && y < h - 140) ctx.fillText(line, w / 2, y, w - 130);
           ctx.fillStyle = theme.ink;
           ctx.font = "500 25px Arial";
-          ctx.fillText("Dibuat dengan KartaAR", w / 2, h - 65);
+          ctx.fillText("Dibuat dengan Bingkay AR", w / 2, h - 65);
           xrCardTexture.needsUpdate = true;
         }
 

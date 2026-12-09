@@ -1,6 +1,6 @@
-# AGENT.md — Blueprint Aplikasi "KartaAR" (Platform Kartu Ucapan AR untuk Umum)
+# AGENT.md — Blueprint Aplikasi "Bingkay AR" (Platform Kartu Ucapan AR untuk Umum)
 
-Dokumen ini menjadi panduan utama pengembangan aplikasi web **KartaAR** — platform penjualan **Kartu Ucapan Augmented Reality (AR)** khusus ucapan & kado untuk masyarakat umum (tanpa produk undangan acara), terintegrasi dengan Payment Gateway **Mayar**.
+Dokumen ini menjadi panduan utama pengembangan aplikasi web **Bingkay AR** — platform penjualan **Kartu Ucapan Augmented Reality (AR)** khusus ucapan & kado untuk masyarakat umum (tanpa produk undangan acara), terintegrasi dengan Payment Gateway **Mayar**.
 
 ---
 

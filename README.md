@@ -2,7 +2,7 @@
 
 Kartu ucapan AR
 
-## KartaAR 
+## Bingkay AR
 
 Prototype terdiri dari:
 - `index.html` — landing page, katalog, editor ucapan, dan demo World Tracking (SLAM).
