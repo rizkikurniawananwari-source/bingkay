@@ -135,22 +135,12 @@
           if (!arStage.classList.contains("xr-running")) return;
           const { width, height } = arStage.getBoundingClientRect();
           if (!width || !height) return;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const targetWidth = Math.max(1, Math.round(width * dpr));
-          const targetHeight = Math.max(1, Math.round(height * dpr));
-          try {
-            const xrScene = window.XR8?.Threejs?.xrScene?.();
-            if (xrScene?.renderer) {
-              if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
-                xrScene.renderer.setSize(targetWidth, targetHeight, false);
-              }
-              return;
-            }
-          } catch (_) {}
-          if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
-            cameraCanvas.width = targetWidth;
-            cameraCanvas.height = targetHeight;
-          }
+          // Keep the display size in sync, but let 8th Wall own the WebGL
+          // drawing-buffer dimensions so its camera feed and projection agree.
+          cameraCanvas.style.setProperty("position", "absolute", "important");
+          cameraCanvas.style.setProperty("inset", "0", "important");
+          cameraCanvas.style.setProperty("width", width + "px", "important");
+          cameraCanvas.style.setProperty("height", height + "px", "important");
         }
 
         function watchXrStageSize() {
@@ -169,6 +159,7 @@
           xrStageResizeObserver = null;
           window.removeEventListener("resize", syncXrCanvasSize);
           window.visualViewport?.removeEventListener("resize", syncXrCanvasSize);
+          ["position", "inset", "width", "height"].forEach((property) => cameraCanvas.style.removeProperty(property));
         }
 
         function setArMode(active) {
