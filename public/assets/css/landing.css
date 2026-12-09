@@ -192,7 +192,7 @@
       .media-frame img {
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
         display: block;
       }
 
@@ -528,5 +528,99 @@
 
         .ar-stage.xr-running {
           min-height: min(70svh, 640px);
+        }
+      }
+
+      @media (max-width: 767.98px) {
+        .section-spaced {
+          padding-top: 2.75rem;
+          padding-bottom: 2.75rem;
+        }
+
+        main > section.section-spaced:first-child {
+          padding-top: 1.75rem !important;
+        }
+
+        .site-header .container {
+          padding-top: 0.7rem !important;
+          padding-bottom: 0.7rem !important;
+        }
+
+        .brand-wordmark {
+          font-size: 1.25rem;
+        }
+
+        .hero-title {
+          font-size: clamp(2.15rem, 9vw, 3rem);
+          line-height: 1.08;
+          letter-spacing: -0.035em;
+        }
+
+        .hero-media-box {
+          min-height: 0;
+          height: auto !important;
+          aspect-ratio: 4 / 3;
+          border-radius: 1rem;
+          box-shadow: 0 14px 34px -22px rgba(15, 23, 42, 0.3);
+        }
+
+        #katalog .section-title,
+        #simulasi-ar .section-title,
+        #ar-mobil .section-title {
+          font-size: clamp(1.8rem, 7vw, 2.4rem);
+        }
+
+        #catalogSearchInput {
+          min-height: 48px;
+          border-radius: 0.75rem;
+        }
+
+        #katalog .filter-bar {
+          display: flex;
+          width: 100%;
+          border-radius: 999px;
+          padding: 0.25rem;
+        }
+
+        #catalogResultCount {
+          width: 100%;
+          padding-left: 0.25rem;
+          font-size: 0.78rem;
+        }
+
+        .catalog-item > article {
+          border-radius: 1rem;
+          box-shadow: 0 8px 24px -20px rgba(15, 23, 42, 0.45);
+        }
+
+        .gift-art-stage {
+          aspect-ratio: 16 / 9;
+          min-height: 180px;
+          margin: 0.75rem 0.75rem 0;
+          border: 0;
+          border-radius: 0.75rem;
+        }
+
+        .catalog-item article > .p-4 {
+          padding: 1.1rem !important;
+        }
+
+        .catalog-item .btn-sm.btn-accent,
+        .catalog-item .btn-sm.btn-outline-clean {
+          min-height: 44px;
+        }
+
+        #ar-mobil .col-lg-5 .btn {
+          flex: 1 1 100%;
+          width: 100%;
+        }
+
+        #simulasi-ar .ar-stage {
+          border-radius: 1rem;
+          box-shadow: 0 12px 28px -22px rgba(15, 23, 42, 0.38);
+        }
+
+        .hairline-card {
+          border-radius: 1rem;
         }
       }
