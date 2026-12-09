@@ -141,6 +141,7 @@
           try {
             const xrScene = window.XR8?.Threejs?.xrScene?.();
             if (xrScene?.renderer) {
+              xrScene.renderer.setPixelRatio(1);
               if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
                 xrScene.renderer.setSize(targetWidth, targetHeight, false);
               }
@@ -509,6 +510,18 @@
               XR8.XrController.pipelineModule(),
               {
                 name: "kartaar-world-card",
+                onAttach: ({ stream }) => {
+                  const track = stream?.getVideoTracks?.()?.[0];
+                  if (!track?.getCapabilities || !track?.applyConstraints) return;
+                  try {
+                    const caps = track.getCapabilities();
+                    const settings = track.getSettings?.() || {};
+                    if (caps.zoom && typeof settings.zoom === "number" && settings.zoom > 1.05) {
+                      const targetZoom = Math.max(caps.zoom.min, Math.min(1, caps.zoom.max));
+                      track.applyConstraints({ advanced: [{ zoom: targetZoom }] }).catch(() => {});
+                    }
+                  } catch (_) {}
+                },
                 onCameraStatusChange: ({ status }) => {
                   if (status === "requesting") {
                     setXrStatus("Izinkan akses kamera di browser…");

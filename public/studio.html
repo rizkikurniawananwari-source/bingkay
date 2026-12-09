@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Studio Editor Kartu Ucapan — KartaAR</title>
+    <meta
+      name="description"
+      content="Studio Editor KartaAR untuk mendesain kartu ucapan digital & AR: atur template, tipografi, palet warna, foto kenangan, efek 3D, musik, serta export PNG & QR siap cetak."
+    />
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="./assets/css/studio.css?v=20261209-1" />
+  </head>
+  <body>
+    <!-- TOP BAR -->
+    <header class="studio-topbar sticky-top">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="studio-topbar-inner">
+          <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0">
+            <a href="./index.html" class="btn btn-studio-ghost btn-sm px-2 px-sm-3" aria-label="Kembali ke beranda">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              <span class="d-none d-sm-inline">Beranda</span>
+            </a>
+            <div class="d-flex align-items-center gap-2 min-w-0">
+              <span class="brand-wordmark">KartaAR</span>
+              <span class="studio-badge d-none d-md-inline-flex">Studio Editor</span>
+            </div>
+            <span id="studioSaveBadge" class="studio-save-pill d-none d-lg-inline-flex">Tersimpan lokal</span>
+          </div>
+
+          <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <button type="button" id="resetStudioBtn" class="btn btn-studio-ghost btn-sm d-none d-sm-inline-flex" title="Kembalikan ke pengaturan awal template">
+              Reset
+            </button>
+            <button type="button" id="saveDraftBtn" class="btn btn-studio-outline btn-sm">
+              Simpan Draft
+            </button>
+            <button type="button" id="exportPngBtn" class="btn btn-studio-outline btn-sm">
+              Unduh PNG
+            </button>
+            <button type="button" id="publishCardBtn" class="btn btn-studio-primary btn-sm">
+              QR &amp; Bagikan
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- STUDIO WORKSPACE -->
+    <main class="studio-workspace">
+      <div class="container-fluid px-3 px-lg-4 py-3 py-lg-4">
+        <div class="studio-grid">
+          <!-- LEFT INSPECTOR: Editor Controls -->
+          <aside class="studio-inspector" aria-label="Alat desain kartu ucapan">
+            <!-- Section Tabs -->
+            <div class="studio-tabs" role="tablist" aria-label="Bagian editor">
+              <button type="button" class="studio-tab active" role="tab" aria-selected="true" data-pane="template">
+                Template
+              </button>
+              <button type="button" class="studio-tab" role="tab" aria-selected="false" data-pane="content">
+                Teks
+              </button>
+              <button type="button" class="studio-tab" role="tab" aria-selected="false" data-pane="visual">
+                Visual &amp; Foto
+              </button>
+              <button type="button" class="studio-tab" role="tab" aria-selected="false" data-pane="effects">
+                Efek &amp; Audio
+              </button>
+            </div>
+
+            <!-- PANE 1: Template & Format -->
+            <section class="studio-pane" id="pane-template">
+              <div class="studio-pane-header">
+                <h1 class="h6 fw-bold mb-1">Pilih Format Kartu</h1>
+                <p class="studio-muted mb-0">8 format KartaAR siap kustomisasi teks, warna, foto, dan efek AR.</p>
+              </div>
+
+              <div class="template-picker-grid" id="templatePickerGrid">
+                <!-- Populated by studio.js -->
+              </div>
+
+              <div class="studio-divider"></div>
+
+              <div class="d-flex align-items-center justify-content-between mb-2">
+                <h2 class="h6 fw-bold mb-0">Draft Tersimpan</h2>
+                <span class="font-mono-num studio-muted" id="draftCountLabel">0 draft</span>
+              </div>
+              <div id="savedDraftsList" class="saved-drafts-list">
+                <div class="studio-empty-mini">Belum ada draft tersimpan. Klik "Simpan Draft" untuk menyimpan desain Anda.</div>
+              </div>
+            </section>
+
+            <!-- PANE 2: Content & Typography -->
+            <section class="studio-pane d-none" id="pane-content">
+              <div class="studio-pane-header">
+                <h2 class="h6 fw-bold mb-1">Isi Kartu &amp; Tipografi</h2>
+                <p class="studio-muted mb-0">Ubah teks dan pilih gaya huruf langsung di preview.</p>
+              </div>
+
+              <div class="d-flex flex-column gap-3">
+                <div>
+                  <label for="studioKicker" class="form-label studio-label">Label / Kategori Atas</label>
+                  <input type="text" id="studioKicker" class="form-control form-control-sm" maxlength="42" />
+                </div>
+
+                <div>
+                  <label for="studioTitle" class="form-label studio-label">Judul / Nama Penerima</label>
+                  <input type="text" id="studioTitle" class="form-control form-control-sm" maxlength="48" />
+                </div>
+
+                <div>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label for="studioMessage" class="form-label studio-label mb-0">Pesan Ucapan</label>
+                    <span class="font-mono-num studio-muted" id="messageCharCount">0 / 240</span>
+                  </div>
+                  <textarea id="studioMessage" class="form-control form-control-sm" rows="4" maxlength="240"></textarea>
+                </div>
+
+                <div>
+                  <label for="studioSender" class="form-label studio-label">Nama Pengirim</label>
+                  <input type="text" id="studioSender" class="form-control form-control-sm" maxlength="40" placeholder="Misal: Dari Riski" />
+                </div>
+
+                <!-- Contextual Format Fields -->
+                <div id="formatSpecificBox" class="studio-subbox">
+                  <div id="fieldGroupPin" class="d-none">
+                    <label for="studioPinCode" class="form-label studio-label">PIN Rahasia (4 Digit)</label>
+                    <input type="text" id="studioPinCode" class="form-control form-control-sm font-mono-num" maxlength="6" inputmode="numeric" placeholder="2408" />
+                  </div>
+
+                  <div id="fieldGroupSong" class="d-none">
+                    <label for="studioSongTitle" class="form-label studio-label">Judul Lagu &amp; Artis</label>
+                    <input type="text" id="studioSongTitle" class="form-control form-control-sm" maxlength="50" placeholder="Lagu Kita · Raisa" />
+                  </div>
+
+                  <div id="fieldGroupReceipt" class="d-none">
+                    <div class="studio-label mb-2">3 Baris Item Struk</div>
+                    <div class="d-flex flex-column gap-2">
+                      <div class="input-group input-group-sm">
+                        <input type="text" id="receiptLabel1" class="form-control" placeholder="Momen 1" maxlength="26" />
+                        <input type="text" id="receiptVal1" class="form-control font-mono-num" style="max-width: 86px" placeholder="14/02" maxlength="10" />
+                      </div>
+                      <div class="input-group input-group-sm">
+                        <input type="text" id="receiptLabel2" class="form-control" placeholder="Momen 2" maxlength="26" />
+                        <input type="text" id="receiptVal2" class="form-control font-mono-num" style="max-width: 86px" placeholder="100%" maxlength="10" />
+                      </div>
+                      <div class="input-group input-group-sm">
+                        <input type="text" id="receiptLabel3" class="form-control" placeholder="Momen 3" maxlength="26" />
+                        <input type="text" id="receiptVal3" class="form-control font-mono-num" style="max-width: 86px" placeholder="∞" maxlength="10" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div id="fieldGroupMemory" class="d-none">
+                    <div class="studio-label mb-2">3 Titik Timeline Kenangan</div>
+                    <div class="d-flex flex-column gap-2">
+                      <input type="text" id="memoryStep1" class="form-control form-control-sm" maxlength="42" placeholder="01. Pertemuan Pertama" />
+                      <input type="text" id="memoryStep2" class="form-control form-control-sm" maxlength="42" placeholder="02. Pesan Suara Favorit" />
+                      <input type="text" id="memoryStep3" class="form-control form-control-sm" maxlength="42" placeholder="03. Momen Paling Berkesan" />
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row g-2">
+                  <div class="col-7">
+                    <label for="studioFont" class="form-label studio-label">Gaya Huruf Judul</label>
+                    <select id="studioFont" class="form-select form-select-sm">
+                      <option value="fraunces">Fraunces Editorial</option>
+                      <option value="playfair">Playfair Classic</option>
+                      <option value="jakarta">Jakarta Modern Sans</option>
+                      <option value="mono">JetBrains Mono</option>
+                    </select>
+                  </div>
+                  <div class="col-5">
+                    <span class="form-label studio-label d-block">Perataan</span>
+                    <div class="btn-group btn-group-sm w-100" role="group" aria-label="Perataan teks">
+                      <button type="button" class="btn btn-studio-outline js-align-btn active" data-align="center">Tengah</button>
+                      <button type="button" class="btn btn-studio-outline js-align-btn" data-align="left">Kiri</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PANE 3: Visual, Palette & Photo -->
+            <section class="studio-pane d-none" id="pane-visual">
+              <div class="studio-pane-header">
+                <h2 class="h6 fw-bold mb-1">Palet Warna, Bingkai &amp; Foto</h2>
+                <p class="studio-muted mb-0">Sesuaikan nuansa visual dan unggah foto kenangan Anda.</p>
+              </div>
+
+              <div class="d-flex flex-column gap-3">
+                <div>
+                  <span class="form-label studio-label d-block">Palet Warna Kurasi</span>
+                  <div class="palette-grid" id="paletteGrid">
+                    <!-- Populated by studio.js -->
+                  </div>
+                </div>
+
+                <div class="row g-2 align-items-center">
+                  <div class="col-6">
+                    <label for="studioAccentColor" class="form-label studio-label">Warna Aksen Kustom</label>
+                    <div class="d-flex align-items-center gap-2">
+                      <input type="color" id="studioAccentColor" class="form-control form-control-color" value="#1A5D57" title="Pilih warna aksen" />
+                      <span class="font-mono-num studio-muted" id="accentHexLabel">#1A5D57</span>
+                    </div>
+                  </div>
+                  <div class="col-6">
+                    <label for="studioPattern" class="form-label studio-label">Motif Latar Kartu</label>
+                    <select id="studioPattern" class="form-select form-select-sm">
+                      <option value="clean">Polos Halus</option>
+                      <option value="double-border">Bingkai Ganda</option>
+                      <option value="dots">Bintik Halus</option>
+                      <option value="editorial-lines">Garis Editorial</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="studio-divider my-1"></div>
+
+                <div>
+                  <label for="studioPhotoInput" class="form-label studio-label">Foto Kenangan di Kartu</label>
+                  <div class="photo-upload-box">
+                    <input type="file" id="studioPhotoInput" accept="image/*" class="form-control form-control-sm" />
+                    <div class="d-flex align-items-center justify-content-between gap-2 mt-2">
+                      <div class="btn-group btn-group-sm" role="group" aria-label="Bentuk bingkai foto">
+                        <button type="button" class="btn btn-studio-outline js-photo-shape active" data-shape="polaroid">Polaroid</button>
+                        <button type="button" class="btn btn-studio-outline js-photo-shape" data-shape="rounded">Rounded</button>
+                        <button type="button" class="btn btn-studio-outline js-photo-shape" data-shape="circle">Bulat</button>
+                      </div>
+                      <button type="button" id="removePhotoBtn" class="btn btn-studio-ghost btn-sm d-none">
+                        Hapus Foto
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PANE 4: 3D Effects & Audio -->
+            <section class="studio-pane d-none" id="pane-effects">
+              <div class="studio-pane-header">
+                <h2 class="h6 fw-bold mb-1">Efek Pop-Up &amp; Musik Latar</h2>
+                <p class="studio-muted mb-0">Pratinjau animasi dan melodi ringan saat kartu dibuka penerima.</p>
+              </div>
+
+              <div class="d-flex flex-column gap-3">
+                <div>
+                  <label for="studioEffectSelect" class="form-label studio-label">Efek Visual Kartu</label>
+                  <select id="studioEffectSelect" class="form-select form-select-sm">
+                    <option value="confetti">Konfeti Pesta 3D</option>
+                    <option value="vinyl">Piringan Vinyl Berputar</option>
+                    <option value="petals">Taburan Kelopak Bunga</option>
+                    <option value="cake">Kue &amp; Lilin Ulang Tahun</option>
+                    <option value="graduation">Topi Toga Kelulusan</option>
+                    <option value="lantern">Lentera Hangat Festive</option>
+                    <option value="none">Minimalis (Tanpa Efek)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="studioMusicSelect" class="form-label studio-label">Musik Latar Kartu</label>
+                  <div class="d-flex gap-2">
+                    <select id="studioMusicSelect" class="form-select form-select-sm">
+                      <option value="warm-chime">Acoustic Warm Chime</option>
+                      <option value="birthday-music">Birthday Music Box</option>
+                      <option value="lofi-dream">Lo-Fi Nostalgia</option>
+                      <option value="festive-bell">Festive Lantern Bell</option>
+                      <option value="none">Tanpa Musik</option>
+                    </select>
+                    <button type="button" id="toggleAudioPreviewBtn" class="btn btn-studio-outline btn-sm flex-shrink-0">
+                      Putar Audio
+                    </button>
+                  </div>
+                  <div class="studio-muted mt-1" id="audioStatusHint">Audio disintesis langsung di browser (tanpa unduh MP3).</div>
+                </div>
+
+                <div class="studio-subbox">
+                  <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                      <div class="fw-semibold small">Mode Amplop / Kunci PIN</div>
+                      <div class="studio-muted">Uji pengalaman saat penerima pertama kali membuka link kartu.</div>
+                    </div>
+                    <button type="button" id="testUnlockModeBtn" class="btn btn-studio-outline btn-sm flex-shrink-0">
+                      Uji Buka
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </aside>
+
+          <!-- CENTER STAGE: Live Interactive Preview -->
+          <section class="studio-stage-wrap" aria-label="Area pratinjau kartu ucapan">
+            <div class="studio-stage-toolbar">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Ukuran layar preview">
+                  <button type="button" class="btn btn-studio-outline js-viewport-btn active" data-viewport="mobile">
+                    Mobile
+                  </button>
+                  <button type="button" class="btn btn-studio-outline js-viewport-btn" data-viewport="wide">
+                    Lebar
+                  </button>
+                </div>
+                <button type="button" id="replayEffectBtn" class="btn btn-studio-outline btn-sm">
+                  Putar Efek
+                </button>
+              </div>
+              <div class="font-mono-num studio-muted" id="stageFormatPrice">Interactive Gift · Rp 38.000</div>
+            </div>
+
+            <div class="studio-canvas-area" id="studioCanvasArea">
+              <div class="studio-device-frame" id="studioDeviceFrame">
+                <!-- Interactive Lock Overlay (for PIN / Envelope test) -->
+                <div class="card-lock-overlay d-none" id="cardLockOverlay">
+                  <div class="lock-box">
+                    <div class="font-mono-num small fw-semibold mb-1" style="color: var(--accent)">KARTU TERKUNCI</div>
+                    <h3 class="h5 font-display mb-2" id="lockOverlayTitle">Ada Kejutan Untukmu</h3>
+                    <p class="small text-secondary mb-3" id="lockOverlayHint">Masukkan PIN rahasia untuk membuka ucapan.</p>
+                    <div id="pinInputGroup" class="mb-3">
+                      <input
+                        type="text"
+                        id="unlockPinAttempt"
+                        class="form-control form-control-sm text-center font-mono-num mx-auto"
+                        style="max-width: 150px; letter-spacing: 0.25em"
+                        maxlength="6"
+                        inputmode="numeric"
+                        placeholder="••••"
+                      />
+                      <div class="text-danger small mt-1 d-none" id="unlockPinError">PIN belum cocok, coba lagi.</div>
+                    </div>
+                    <button type="button" id="confirmUnlockBtn" class="btn btn-studio-primary btn-sm px-4">
+                      Buka Kartu
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Particle / AR Effect Overlay -->
+                <div class="card-effect-layer" id="cardEffectLayer" aria-hidden="true"></div>
+
+                <!-- The Live Greeting Card -->
+                <article class="live-greeting-card pattern-clean" id="liveGreetingCard">
+                  <div class="card-inner-frame">
+                    <div class="card-kicker" id="cardPreviewKicker">INTERACTIVE GIFT · MULTI-LAYAR AR</div>
+
+                    <!-- Effect Badge -->
+                    <div class="card-badge-stage" id="cardBadgeStage"></div>
+
+                    <!-- Optional Uploaded Photo -->
+                    <div class="card-photo-slot d-none" id="cardPhotoSlot">
+                      <img id="cardPhotoImg" src="" alt="Foto kenangan pada kartu ucapan" />
+                    </div>
+
+                    <h2 class="card-headline" id="cardPreviewTitle">Untuk Dinda</h2>
+                    <p class="card-message" id="cardPreviewMessage">
+                      Ada kejutan kecil buat kamu. Masukkan PIN rahasia kita lalu buka kartunya ya!
+                    </p>
+
+                    <!-- Format-Specific Widget Preview -->
+                    <div class="card-format-widget" id="cardFormatWidget"></div>
+
+                    <div class="card-footer-meta">
+                      <span id="cardPreviewSender">Dari: Pengirim Spesial</span>
+                      <span class="font-mono-num" id="cardPreviewAudioTag">♪ Warm Chime</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- SHARE / QR / SAVE TO CUSTOMER PANEL MODAL -->
+    <div class="modal fade" id="studioShareModal" tabindex="-1" aria-labelledby="studioShareModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px">
+          <div class="modal-header border-bottom">
+            <div>
+              <h2 class="h5 fw-bold mb-0" id="studioShareModalLabel">Kartu Siap Dibagikan &amp; Dicetak QR</h2>
+              <div class="studio-muted">Simpan ke daftar kartu Anda atau unduh QR untuk ditempel di kado.</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body p-4">
+            <div class="row g-3 align-items-center">
+              <div class="col-sm-5 text-center">
+                <div class="p-3 bg-white border rounded-3 d-inline-block">
+                  <img id="studioQrImage" width="168" height="168" alt="Kode QR kartu ucapan KartaAR" />
+                </div>
+              </div>
+              <div class="col-sm-7">
+                <label for="studioShareUrl" class="form-label studio-label">Link Unik Kartu</label>
+                <div class="input-group input-group-sm mb-2">
+                  <input type="text" id="studioShareUrl" class="form-control font-mono-num" readonly />
+                  <button type="button" id="copyStudioUrlBtn" class="btn btn-studio-outline">Salin</button>
+                </div>
+                <p class="studio-muted mb-3" id="studioShareStatus">
+                  Desain Anda disimpan ke browser ini (`localStorage`) dan bisa langsung dibuka di Panel Pelanggan.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" id="shareWaStudioBtn" class="btn btn-studio-primary btn-sm">
+                    Bagikan via WhatsApp
+                  </button>
+                  <button type="button" id="saveOrderFromStudioBtn" class="btn btn-studio-outline btn-sm">
+                    Simpan ke Panel Saya
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bootstrap 5.3 JS Bundle -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+      crossorigin="anonymous"
+    ></script>
+
+    <script src="./assets/js/studio.js?v=20261209-1"></script>
+  </body>
+</html>

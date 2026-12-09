@@ -909,7 +909,9 @@
         }
 
         .ar-stage.xr-running {
-          min-height: min(70svh, 640px);
+          aspect-ratio: 3 / 4;
+          min-height: 420px;
+          max-height: 70svh;
         }
       }
 

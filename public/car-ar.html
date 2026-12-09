@@ -585,6 +585,18 @@
         function scenePipelineModule() {
             return {
                 name: 'nganten-car-ar',
+                onAttach: ({stream}) => {
+                    const track = stream?.getVideoTracks?.()?.[0];
+                    if (!track?.getCapabilities || !track?.applyConstraints) return;
+                    try {
+                        const caps = track.getCapabilities();
+                        const settings = track.getSettings?.() || {};
+                        if (caps.zoom && typeof settings.zoom === 'number' && settings.zoom > 1.05) {
+                            const targetZoom = Math.max(caps.zoom.min, Math.min(1, caps.zoom.max));
+                            track.applyConstraints({advanced: [{zoom: targetZoom}]}).catch(() => {});
+                        }
+                    } catch {}
+                },
                 onCameraStatusChange: ({status}) => {
                     if (status === 'requesting') {
                         say('Izinkan akses kamera di browser…');
@@ -600,6 +612,12 @@
                     console.error('XR8 exception:', error);
                     recoverFromArFailure('Kendala AR: ' + (error?.message || 'Periksa izin kamera'));
                 },
+                onCanvasSizeChange: ({canvasWidth, canvasHeight}) => {
+                    if (!arRenderer || !arCamera || !canvasWidth || !canvasHeight) return;
+                    arRenderer.setPixelRatio(1);
+                    arRenderer.setSize(canvasWidth, canvasHeight, false);
+                    XR8.XrController.updateCameraProjectionMatrix({origin: arCamera.position, facing: arCamera.quaternion});
+                },
                 onStart: ({canvas, canvasWidth, canvasHeight}) => {
                     const xrScene = XR8.Threejs.xrScene();
                     const scene = xrScene.scene;
@@ -614,6 +632,7 @@
                     renderer.shadowMap.enabled = false;
                     renderer.sortObjects = true;
                     if (canvasWidth && canvasHeight) {
+                        renderer.setPixelRatio(1);
                         renderer.setSize(canvasWidth, canvasHeight, false);
                     }
                     const maxAniso = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() || 4);
