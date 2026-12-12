@@ -103,7 +103,7 @@
       kicker: "NARRA & HAMPERS · KLASIK AR",
       title: "Salam Hangat & Terima Kasih",
       message: "Terima kasih atas kebersamaan dan kepercayaan Anda. Semoga selalu dilimpahi kebahagiaan.",
-      sender: "Dari: KartaAR Hampers",
+      sender: "Dari: Bingkay AR Hampers",
       effect: "lantern",
       music: "festive-bell",
       palette: "midnight-gold",
@@ -641,7 +641,7 @@
       name.textContent = draft.title || "Kartu Tanpa Judul";
       const sub = document.createElement("div");
       sub.className = "studio-muted text-truncate";
-      sub.textContent = (TEMPLATES[draft.templateId]?.name || "KartaAR") + " · " + (draft.savedAt || "");
+      sub.textContent = (TEMPLATES[draft.templateId]?.name || "Bingkay AR") + " · " + (draft.savedAt || "");
       info.append(name, sub);
 
       const btns = document.createElement("div");
@@ -825,12 +825,12 @@
     ctx.fillStyle = state.cardInk;
     ctx.textAlign = "left";
     ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText(state.sender || "KartaAR", 120, H - 120, W - 460);
+    ctx.fillText(state.sender || "Bingkay AR", 120, H - 120, W - 460);
 
     ctx.fillStyle = state.accent;
     ctx.textAlign = "right";
     ctx.font = "600 24px 'JetBrains Mono', monospace";
-    ctx.fillText("KartaAR Studio", W - 120, H - 120);
+    ctx.fillText("Bingkay AR Studio", W - 120, H - 120);
 
     const slug = (state.title || "kartu").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 28);
     const link = document.createElement("a");
@@ -1061,7 +1061,7 @@
   });
 
   shareWaStudioBtn.addEventListener("click", () => {
-    const text = "Aku membuatkan kartu ucapan spesial untukmu di KartaAR: " + studioShareUrl.value;
+    const text = "Aku membuatkan kartu ucapan spesial untukmu di Bingkay AR: " + studioShareUrl.value;
     window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
   });
 

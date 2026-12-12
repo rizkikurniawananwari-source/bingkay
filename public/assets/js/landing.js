@@ -128,49 +128,7 @@
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
         const arFullscreenBtn = document.getElementById("arFullscreenBtn");
-        let xrStageResizeObserver = null;
         let isCssFullscreen = false;
-
-        function syncXrCanvasSize() {
-          if (!arStage.classList.contains("xr-running")) return;
-          const { width, height } = arStage.getBoundingClientRect();
-          if (!width || !height) return;
-          const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          const targetWidth = Math.max(1, Math.round(width * dpr));
-          const targetHeight = Math.max(1, Math.round(height * dpr));
-          try {
-            const xrScene = window.XR8?.Threejs?.xrScene?.();
-            if (xrScene?.renderer) {
-              xrScene.renderer.setPixelRatio(1);
-              if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
-                xrScene.renderer.setSize(targetWidth, targetHeight, false);
-              }
-              return;
-            }
-          } catch (_) {}
-          if (cameraCanvas.width !== targetWidth || cameraCanvas.height !== targetHeight) {
-            cameraCanvas.width = targetWidth;
-            cameraCanvas.height = targetHeight;
-          }
-        }
-
-        function watchXrStageSize() {
-          if (window.ResizeObserver) {
-            xrStageResizeObserver = new ResizeObserver(syncXrCanvasSize);
-            xrStageResizeObserver.observe(arStage);
-          } else {
-            window.addEventListener("resize", syncXrCanvasSize);
-          }
-          window.visualViewport?.addEventListener("resize", syncXrCanvasSize);
-          requestAnimationFrame(syncXrCanvasSize);
-        }
-
-        function stopWatchingXrStageSize() {
-          xrStageResizeObserver?.disconnect();
-          xrStageResizeObserver = null;
-          window.removeEventListener("resize", syncXrCanvasSize);
-          window.visualViewport?.removeEventListener("resize", syncXrCanvasSize);
-        }
 
         function setArMode(active) {
           isArActive = active;
@@ -493,86 +451,78 @@
           setXrStatus("Meminta izin kamera dan menyiapkan AR…");
           try {
             const XR8 = window.XR8;
-            // Match the BYD demo: the live camera uses the full phone viewport.
-            await enterArFullscreen();
-            // Make stage visible and size the canvas buffer BEFORE XR8.run() initializes WebGL.
+            // Match the BYD/Wuling demo: use full-window CSS stage + XRExtras.FullWindowCanvas.
+            isCssFullscreen = true;
+            updateFullscreenUi();
             xrRunning = true;
             xrCardAligned = false;
             arStage.classList.add("xr-running");
-            syncXrCanvasSize();
-            watchXrStageSize();
 
             XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
             XR8.clearCameraPipelineModules?.();
-            XR8.addCameraPipelineModules([
+            const modules = [
               XR8.GlTextureRenderer.pipelineModule(),
               XR8.Threejs.pipelineModule(),
               XR8.XrController.pipelineModule(),
-              {
-                name: "kartaar-world-card",
-                onAttach: ({ stream }) => {
-                  const track = stream?.getVideoTracks?.()?.[0];
-                  if (!track?.getCapabilities || !track?.applyConstraints) return;
-                  try {
-                    const caps = track.getCapabilities();
-                    const settings = track.getSettings?.() || {};
-                    if (caps.zoom && typeof settings.zoom === "number" && settings.zoom > 1.05) {
-                      const targetZoom = Math.max(caps.zoom.min, Math.min(1, caps.zoom.max));
-                      track.applyConstraints({ advanced: [{ zoom: targetZoom }] }).catch(() => {});
-                    }
-                  } catch (_) {}
-                },
-                onCameraStatusChange: ({ status }) => {
-                  if (status === "requesting") {
-                    setXrStatus("Izinkan akses kamera di browser…");
-                  } else if (status === "hasStream") {
-                    setXrStatus("Kamera terhubung. Mengaktifkan pelacakan AR…");
-                  } else if (status === "hasVideo") {
-                    cameraNotice.classList.add("d-none");
-                  } else if (status === "failed") {
-                    stopXrSession();
-                    setXrStatus("Akses kamera ditolak atau tidak tersedia. Periksa izin kamera browser.", true);
+            ];
+            if (window.XRExtras?.FullWindowCanvas) {
+              modules.push(window.XRExtras.FullWindowCanvas.pipelineModule());
+            }
+            modules.push({
+              name: "kartaar-world-card",
+              onAttach: ({ stream }) => {
+                const track = stream?.getVideoTracks?.()?.[0];
+                if (!track?.getCapabilities || !track?.applyConstraints) return;
+                try {
+                  const capabilities = track.getCapabilities();
+                  const current = track.getSettings?.() || {};
+                  if (capabilities.zoom && typeof current.zoom === "number" && current.zoom > 1.05) {
+                    const zoom = Math.max(capabilities.zoom.min, Math.min(1, capabilities.zoom.max));
+                    track.applyConstraints({ advanced: [{ zoom }] }).catch(() => {});
                   }
-                },
-                onStart: () => {
-                  syncXrCanvasSize();
-                  const { camera } = XR8.Threejs.xrScene() || {};
-                  if (camera) {
-                    camera.position.set(0, 1.35, 0);
-                    camera.quaternion.identity();
-                    XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
-                  }
-                  createWorldCard();
-                  cameraNotice.classList.add("d-none");
-                },
-                onCanvasSizeChange: () => {
-                  // Keep the portrait stage ratio on iOS Safari; engine-reported
-                  // dimensions can be landscape even while the phone is upright.
-                  syncXrCanvasSize();
-                  const xrScene = XR8.Threejs.xrScene();
-                  if (xrScene?.camera) {
-                    XR8.XrController.updateCameraProjectionMatrix({
-                      origin: xrScene.camera.position,
-                      facing: xrScene.camera.quaternion,
-                    });
-                  }
-                },
-                onUpdate: () => {
-                  if (!xrCardAligned && xrCardGroup) {
-                    const { camera } = XR8.Threejs.xrScene() || {};
-                    if (camera && (Math.abs(camera.quaternion.x) > 0.02 || Math.abs(camera.quaternion.y) > 0.02 || Math.abs(camera.quaternion.z) > 0.02)) {
-                      positionCardInFrontOfCamera(camera);
-                      xrCardAligned = true;
-                    }
-                  }
-                  animateWorldEffects();
-                },
-                onException: (error) => {
-                  stopXrSession();
-                  setXrStatus("Kesalahan engine AR: " + (error?.message || "Periksa izin kamera/WebGL."), true);
-                },
+                } catch (_) {}
               },
-            ]);
+              onCameraStatusChange: ({ status }) => {
+                if (status === "requesting") {
+                  setXrStatus("Izinkan akses kamera di browser…");
+                } else if (status === "hasStream") {
+                  setXrStatus("Kamera terhubung. Mengaktifkan pelacakan AR…");
+                } else if (status === "hasVideo") {
+                  cameraNotice.classList.add("d-none");
+                } else if (status === "failed") {
+                  stopXrSession();
+                  setXrStatus("Akses kamera ditolak atau tidak tersedia. Periksa izin kamera browser.", true);
+                }
+              },
+              onStart: ({ canvasWidth, canvasHeight }) => {
+                const { camera, renderer } = XR8.Threejs.xrScene() || {};
+                if (renderer && canvasWidth && canvasHeight) {
+                  renderer.setSize(canvasWidth, canvasHeight, false);
+                }
+                if (camera) {
+                  camera.position.set(0, 1.35, 0);
+                  camera.quaternion.identity();
+                  XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
+                }
+                createWorldCard();
+                cameraNotice.classList.add("d-none");
+              },
+              onUpdate: () => {
+                if (!xrCardAligned && xrCardGroup) {
+                  const { camera } = XR8.Threejs.xrScene() || {};
+                  if (camera && (Math.abs(camera.quaternion.x) > 0.02 || Math.abs(camera.quaternion.y) > 0.02 || Math.abs(camera.quaternion.z) > 0.02)) {
+                    positionCardInFrontOfCamera(camera);
+                    xrCardAligned = true;
+                  }
+                }
+                animateWorldEffects();
+              },
+              onException: (error) => {
+                stopXrSession();
+                setXrStatus("Kesalahan engine AR: " + (error?.message || "Periksa izin kamera/WebGL."), true);
+              },
+            });
+            XR8.addCameraPipelineModules(modules);
 
             XR8.run({
               canvas: cameraCanvas,
@@ -600,7 +550,6 @@
           disposeWorldCard();
           try { window.XR8?.stop?.(); } catch (_) {}
           try { window.XR8?.clearCameraPipelineModules?.(); } catch (_) {}
-          stopWatchingXrStageSize();
           xrAnimatedObjects.length = 0;
           xrRunning = false;
           xrCardAligned = false;
@@ -632,7 +581,9 @@
             arFullscreenBtn.setAttribute("aria-label", active ? "Keluar dari layar penuh AR" : "Tampilkan AR layar penuh");
             arFullscreenBtn.title = active ? "Keluar layar penuh" : "Layar penuh";
           }
-          requestAnimationFrame(syncXrCanvasSize);
+          if (xrRunning && !active) {
+            stopXrSession();
+          }
         }
 
         async function enterArFullscreen() {
