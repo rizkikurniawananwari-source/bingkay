@@ -127,7 +127,6 @@
         const cameraCanvas = document.getElementById("camerafeed");
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
-        const arFullscreenBtn = document.getElementById("arFullscreenBtn");
         let isCssFullscreen = false;
         let xrWatchdog = null;
         let xrResumeWatchdog = null;
@@ -617,29 +616,9 @@
           const active = isStageFullscreen();
           arStage.classList.toggle("is-fullscreen", isCssFullscreen);
           document.body.classList.toggle("ar-fullscreen-lock", isCssFullscreen);
-          if (arFullscreenBtn) {
-            arFullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
-            arFullscreenBtn.setAttribute("aria-label", active ? "Keluar dari layar penuh AR" : "Tampilkan AR layar penuh");
-            arFullscreenBtn.title = active ? "Keluar layar penuh" : "Layar penuh";
-          }
           if (xrRunning && !active) {
             stopXrSession();
           }
-        }
-
-        async function enterArFullscreen() {
-          const req = arStage.requestFullscreen || arStage.webkitRequestFullscreen;
-          if (typeof req === "function") {
-            try {
-              await req.call(arStage);
-              if (isNativeFullscreen()) {
-                updateFullscreenUi();
-                return;
-              }
-            } catch (_) {}
-          }
-          isCssFullscreen = true;
-          updateFullscreenUi();
         }
 
         async function exitArFullscreen() {
@@ -651,13 +630,6 @@
           }
           isCssFullscreen = false;
           updateFullscreenUi();
-        }
-
-        if (arFullscreenBtn) {
-          arFullscreenBtn.addEventListener("click", () => {
-            if (isStageFullscreen()) exitArFullscreen();
-            else enterArFullscreen();
-          });
         }
 
         document.addEventListener("fullscreenchange", updateFullscreenUi);
