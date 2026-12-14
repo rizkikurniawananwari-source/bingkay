@@ -1202,35 +1202,7 @@
         // Immediately begin downloading and preparing the 3D model
         preloadVehicle(true).catch((e) => console.warn('Preload failed:', e));
 
-        async function waitForXR8(timeoutMs = 10000) {
-            if (window.XR8 && XR8.Threejs && XR8.XrController) return window.XR8;
-            return new Promise((resolve, reject) => {
-                const timer = setTimeout(() => {
-                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
-                        resolve(window.XR8);
-                    } else {
-                        reject(new Error('Engine AR sedang memuat atau koneksi lambat. Coba lagi sebentar.'));
-                    }
-                }, timeoutMs);
-
-                const checkReady = () => {
-                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
-                        clearTimeout(timer);
-                        resolve(window.XR8);
-                        return true;
-                    }
-                    return false;
-                };
-
-                if (!checkReady()) {
-                    window.addEventListener('xrloaded', () => {
-                        checkReady();
-                    }, { once: true });
-                }
-            });
-        }
-
-        async function verifyCameraAccess() {
+        function verifyCameraAccess() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 throw new Error('Browser tidak mendukung akses kamera langsung. Buka di Chrome atau Safari.');
             }
@@ -1239,7 +1211,7 @@
             }
         }
 
-        async function startAr() {
+        function startAr() {
             if (xrStarted) return;
 
             const previewCanvas = document.getElementById('previewCanvas');
@@ -1250,20 +1222,17 @@
             say('Menyiapkan kamera AR…');
 
             try {
-                // 1. Verifikasi akses kamera langsung
-                await verifyCameraAccess();
-
-                // 2. Pastikan model 3D sudah siap
+                verifyCameraAccess();
                 if (!preparedCar) {
-                    say('Menyiapkan model 3D…');
-                    await preloadVehicle(true);
+                    say('Model 3D masih dimuat. Tunggu sampai preview siap lalu coba lagi.');
+                    return;
+                }
+                if (!window.XR8?.Threejs || !window.XR8?.XrController) {
+                    say('AR engine masih dimuat. Tunggu sebentar lalu tekan Mulai AR lagi.');
+                    return;
                 }
 
-                // 3. Pastikan engine AR siap
-                say('Menginisialisasi AR engine…');
-                await waitForXR8();
-
-                // 4. Masuk ke mode kamera AR
+                const XR8 = window.XR8;
                 xrStarted = true;
                 arStartedAt = performance.now();
                 arLastFrameAt = 0;
