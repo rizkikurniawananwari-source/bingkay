@@ -502,14 +502,13 @@
               },
               onCameraStatusChange: ({ status }) => {
                 if (status === "requesting") {
-                  setXrStatus("Izinkan akses kamera di browser…");
+                  setXrStatus("Menyalakan kamera AR… setelah izin diberikan, tunggu hingga 15 detik.");
                 } else if (status === "hasStream") {
-                  xrHasVideo = true;
                   if (xrResumeWatchdog) {
                     clearTimeout(xrResumeWatchdog);
                     xrResumeWatchdog = null;
                   }
-                  setXrStatus("Kamera terhubung. Mengaktifkan pelacakan AR…");
+                  setXrStatus("Izin diterima. Menyiapkan gambar kamera…");
                 } else if (status === "hasVideo") {
                   xrHasVideo = true;
                   cameraNotice.classList.add("d-none");
@@ -519,7 +518,6 @@
                 }
               },
               onStart: ({ canvasWidth, canvasHeight }) => {
-                xrHasVideo = true;
                 xrLastFrameAt = performance.now();
                 const { camera, renderer } = XR8.Threejs.xrScene() || {};
                 if (renderer && canvasWidth && canvasHeight) {
@@ -531,7 +529,11 @@
                   XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
                 }
                 createWorldCard();
-                cameraNotice.classList.add("d-none");
+                if (xrHasVideo) {
+                  cameraNotice.classList.add("d-none");
+                } else {
+                  setXrStatus("AR siap. Menunggu gambar kamera…");
+                }
               },
               onUpdate: () => {
                 xrLastFrameAt = performance.now();
@@ -563,7 +565,11 @@
             xrWatchdog = setInterval(() => {
               const lastFrame = xrLastFrameAt || xrStartedAt;
               const staleAfter = xrLastFrameAt ? 8000 : 15000;
-              if (xrRunning && performance.now() - lastFrame > staleAfter) {
+              const cameraStartupTimedOut = !xrHasVideo && performance.now() - xrStartedAt > 25000;
+              if (xrRunning && cameraStartupTimedOut) {
+                stopXrSession();
+                setXrStatus("Kamera belum mengirim video. Pastikan izin kamera aktif, lalu coba lagi di Safari.", true);
+              } else if (xrRunning && xrHasVideo && performance.now() - lastFrame > staleAfter) {
                 stopXrSession();
                 setXrStatus("Kamera tidak merespons. Tutup aplikasi lain yang memakai kamera atau muat ulang halaman.", true);
               }
