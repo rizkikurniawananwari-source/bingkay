@@ -19,6 +19,7 @@ export interface CardDesignConfig {
   ornamentY?: number;
   ornamentZ?: number;
   revealLocked?: boolean;
+  pinCode?: string;
   photoDataUrl?: string;
 }
 

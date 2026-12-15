@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { Studio3dPreview, type StudioBackdrop } from "../components/Studio3dPreview";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
+import { arAudio } from "../lib/ar-audio";
+import { startBlowListener, type BlowListenerHandle } from "../lib/blow-detector";
 import { getCardInteractionMeta, ORNAMENT_CATALOG, type OrnamentKey } from "../lib/card-ornament";
 import {
   renderCardCanvas,
@@ -78,6 +80,14 @@ export function ArStudioPage() {
   const [resetSignal, setResetSignal] = useState(0);
   const [drafts, setDrafts] = useState<SavedStudioDraft[]>(loadDrafts);
   const [notice, setNotice] = useState<string>("Tersimpan lokal");
+  const [muted, setMuted] = useState(false);
+  const [micListening, setMicListening] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinAttempt, setPinAttempt] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [pinUnlocked, setPinUnlocked] = useState(false);
+  const blowHandleRef = useRef<BlowListenerHandle | null>(null);
+  const capture3dRef = useRef<(() => string | null) | null>(null);
 
   // Live XR8 AR bridge
   const arStageRef = useRef<ArCardStageHandle>(null);
@@ -99,6 +109,10 @@ export function ArStudioPage() {
   useEffect(() => {
     document.body.className = "";
     document.title = "Studio AR 3D — Bingkay AR";
+    return () => {
+      arAudio.stopLoop();
+      blowHandleRef.current?.stop();
+    };
   }, []);
 
   // Auto-persist active studio design locally
@@ -116,6 +130,11 @@ export function ArStudioPage() {
 
   const selectPreset = (key: DemoKey) => {
     const next = getPreset(key);
+    arAudio.stopLoop();
+    blowHandleRef.current?.stop();
+    blowHandleRef.current = null;
+    setMicListening(false);
+    setPinUnlocked(false);
     setOpened(false);
     setDesign((prev) => ({
       ...prev,
@@ -132,10 +151,98 @@ export function ArStudioPage() {
   };
 
   const selectOrnament = (key: OrnamentKey) => {
+    arAudio.stopLoop();
+    blowHandleRef.current?.stop();
+    blowHandleRef.current = null;
+    setMicListening(false);
     setOpened(false);
     setDesign((prev) => ({ ...prev, ornamentKey: key }));
     const info = ORNAMENT_CATALOG.find((o) => o.key === key);
     flashNotice(`Objek 3D: ${info?.label || key}`);
+  };
+
+  const openExperienceNow = () => {
+    blowHandleRef.current?.stop();
+    blowHandleRef.current = null;
+    setMicListening(false);
+    setOpened(true);
+    arAudio.playThemeReveal(activeOrnamentKey);
+  };
+
+  const handleToggleInteraction = () => {
+    if (opened) {
+      setOpened(false);
+      arAudio.playResetTick();
+      return;
+    }
+    const expectedPin = design.pinCode?.trim();
+    if (design.presetKey === "interactive" && expectedPin && !pinUnlocked) {
+      setPinAttempt("");
+      setPinError("");
+      setPinModalOpen(true);
+      return;
+    }
+    openExperienceNow();
+  };
+
+  const handlePinVerify = () => {
+    const expectedPin = design.pinCode?.trim() || "";
+    if (pinAttempt.trim() === expectedPin) {
+      setPinUnlocked(true);
+      setPinModalOpen(false);
+      setPinError("");
+      openExperienceNow();
+      flashNotice("PIN cocok! Kejutan terbuka");
+    } else {
+      setPinError("PIN belum cocok. Coba lagi ya!");
+    }
+  };
+
+  const handleToggleMicBlow = async () => {
+    if (micListening) {
+      blowHandleRef.current?.stop();
+      blowHandleRef.current = null;
+      setMicListening(false);
+      return;
+    }
+    setMicListening(true);
+    flashNotice("Tiup ke mikrofon untuk memadamkan lilin…");
+    const handle = await startBlowListener(
+      () => {
+        setMicListening(false);
+        openExperienceNow();
+        flashNotice("Lilin padam! Make a wish!");
+      },
+      (msg) => {
+        setMicListening(false);
+        flashNotice(msg);
+      }
+    );
+    if (handle) {
+      blowHandleRef.current = handle;
+    } else {
+      setMicListening(false);
+    }
+  };
+
+  const handleToggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    arAudio.setMuted(next);
+    flashNotice(next ? "Audio dimatikan" : "Audio aktif");
+  };
+
+  const handleCapture3dSnapshot = () => {
+    const dataUrl = capture3dRef.current?.();
+    if (!dataUrl) {
+      flashNotice("Gagal mengambil foto 3D");
+      return;
+    }
+    const link = document.createElement("a");
+    link.download = `bingkay-3d-${activeOrnamentKey}-${Date.now()}.png`;
+    link.href = dataUrl;
+    link.click();
+    flashNotice("Foto momen 3D berhasil diunduh");
   };
 
   const handleReset = () => {
@@ -640,6 +747,27 @@ export function ArStudioPage() {
                       Sembunyikan pesan sampai penerima mengetuk ornamen 3D
                     </label>
                   </div>
+
+                  {design.presetKey === "interactive" && (
+                    <div className="p-2 rounded-3 bg-light border">
+                      <label htmlFor="studioPinCode" className="form-label small fw-semibold mb-1">
+                        PIN Rahasia Kado (Opsional, 4–6 digit)
+                      </label>
+                      <input
+                        id="studioPinCode"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        className="form-control form-control-sm font-mono-num"
+                        placeholder="Kosongkan jika tanpa PIN (mis. 2408)"
+                        value={design.pinCode || ""}
+                        onChange={(e) => {
+                          setPinUnlocked(false);
+                          setDesign((prev) => ({ ...prev, pinCode: e.target.value.replace(/[^0-9]/g, "") }));
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -793,7 +921,7 @@ export function ArStudioPage() {
                     <button
                       type="button"
                       className="btn btn-accent btn-sm w-100"
-                      onClick={() => setOpened((v) => !v)}
+                      onClick={handleToggleInteraction}
                     >
                       {opened ? meta.resetLabel : meta.actionLabel}
                     </button>
@@ -900,7 +1028,21 @@ export function ArStudioPage() {
                   <span className="small text-secondary d-none sm-inline">· {formatRupiah(preset.price)}</span>
                 </div>
 
-                <div className="d-flex align-items-center gap-2">
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${muted ? "btn-outline-secondary" : "btn-outline-dark"}`}
+                    onClick={handleToggleMute}
+                  >
+                    {muted ? "Suara Off" : "Suara On"}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    onClick={handleCapture3dSnapshot}
+                  >
+                    Foto 3D
+                  </button>
                   <button
                     type="button"
                     className={`btn btn-sm ${autoRotate ? "btn-accent" : "btn-outline-secondary"}`}
@@ -923,7 +1065,11 @@ export function ArStudioPage() {
                 <Studio3dPreview
                   design={design}
                   opened={opened}
-                  onToggleOpen={() => setOpened((v) => !v)}
+                  onToggleOpen={handleToggleInteraction}
+                  onSwipeReveal={openExperienceNow}
+                  onRegisterCapture={(fn) => {
+                    capture3dRef.current = fn;
+                  }}
                   autoRotate={autoRotate}
                   backdrop={backdrop}
                   resetSignal={resetSignal}
@@ -934,14 +1080,24 @@ export function ArStudioPage() {
                   className="position-absolute start-0 end-0 bottom-0 p-3 d-flex flex-column align-items-center gap-2"
                   style={{ pointerEvents: "none" }}
                 >
-                  <button
-                    type="button"
-                    className="btn btn-accent px-4 py-2 shadow"
-                    style={{ pointerEvents: "auto" }}
-                    onClick={() => setOpened((v) => !v)}
-                  >
-                    {opened ? meta.resetLabel : meta.actionLabel}
-                  </button>
+                  <div className="d-flex align-items-center gap-2" style={{ pointerEvents: "auto" }}>
+                    <button
+                      type="button"
+                      className="btn btn-accent px-4 py-2 shadow"
+                      onClick={handleToggleInteraction}
+                    >
+                      {opened ? meta.resetLabel : meta.actionLabel}
+                    </button>
+                    {!opened && activeOrnamentKey === "birthday" && (
+                      <button
+                        type="button"
+                        className={`btn btn-sm px-3 py-2 shadow ${micListening ? "btn-warning" : "btn-dark"}`}
+                        onClick={() => void handleToggleMicBlow()}
+                      >
+                        {micListening ? "Tiup sekarang…" : "Tiup Mic"}
+                      </button>
+                    )}
+                  </div>
                   <div
                     className="px-3 py-1 rounded-pill small"
                     style={{
@@ -951,7 +1107,11 @@ export function ArStudioPage() {
                       fontSize: 12,
                     }}
                   >
-                    Seret untuk putar 360° · Scroll untuk zoom · Ketuk kartu untuk uji interaksi
+                    {activeOrnamentKey === "graduation"
+                      ? "Geser ke atas untuk lempar toga · Seret untuk putar 360°"
+                      : activeOrnamentKey === "birthday"
+                      ? "Tiup ke mic atau ketuk kue untuk padamkan lilin · Seret untuk putar 360°"
+                      : "Seret untuk putar 360° · Scroll untuk zoom · Ketuk objek untuk uji interaksi"}
                   </div>
                 </div>
               </div>
@@ -973,6 +1133,49 @@ export function ArStudioPage() {
           onSessionChange={setArRunning}
         />
       </div>
+
+      {/* PIN UNLOCK MODAL (Interactive Gift test) */}
+      {pinModalOpen && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+          style={{ background: "rgba(15, 23, 42, 0.58)", zIndex: 1065 }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Masukkan PIN Rahasia"
+        >
+          <div className="bg-white rounded-4 shadow-lg p-4 w-100" style={{ maxWidth: 360 }}>
+            <h2 className="h6 fw-bold mb-1">Masukkan PIN Rahasia</h2>
+            <p className="small text-secondary mb-3">
+              Kado ini terkunci dengan PIN. Masukkan PIN yang sudah diatur di tab Teks.
+            </p>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              className="form-control text-center font-mono-num mb-2"
+              placeholder="PIN"
+              value={pinAttempt}
+              onChange={(e) => setPinAttempt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handlePinVerify();
+              }}
+            />
+            {pinError && <div className="small text-danger mb-2">{pinError}</div>}
+            <div className="d-flex gap-2 mt-2">
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm flex-grow-1"
+                onClick={() => setPinModalOpen(false)}
+              >
+                Batal
+              </button>
+              <button type="button" className="btn btn-accent btn-sm flex-grow-1" onClick={handlePinVerify}>
+                Buka Kado
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* PUBLISH & QR MODAL */}
       {publishOpen && (

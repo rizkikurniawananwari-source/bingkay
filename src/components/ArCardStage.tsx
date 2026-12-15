@@ -1,5 +1,7 @@
 import { buildCardOrnament, getCardInteractionMeta } from "../lib/card-ornament";
 import { renderCardCanvas, type CardDesignConfig } from "../lib/card-texture";
+import { arAudio } from "../lib/ar-audio";
+import { startBlowListener, type BlowListenerHandle } from "../lib/blow-detector";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { waitForArEngine, arErrorMessage } from "../lib/ar-runtime";
@@ -55,7 +57,15 @@ export function ArCardStage({
   } | null>(null);
   const [opened, setOpened] = useState(false);
   const [ready, setReady] = useState(false);
-  const interactionMeta = getCardInteractionMeta(design?.ornamentKey || preset.key);
+  const [muted, setMuted] = useState(false);
+  const [micListening, setMicListening] = useState(false);
+  const [pinModalOpen, setPinModalOpen] = useState(false);
+  const [pinInput, setPinInput] = useState("");
+  const [pinError, setPinError] = useState("");
+  const [pinUnlocked, setPinUnlocked] = useState(false);
+  const blowHandleRef = useRef<BlowListenerHandle | null>(null);
+  const activeOrnamentKey = design?.ornamentKey || preset.key;
+  const interactionMeta = getCardInteractionMeta(activeOrnamentKey);
   const alignedRef = useRef(false);
 
   const [xrRunning, setXrRunning] = useState(false);
@@ -202,6 +212,12 @@ export function ArCardStage({
   };
 
   const releaseEngine = () => {
+    arAudio.stopLoop();
+    blowHandleRef.current?.stop();
+    blowHandleRef.current = null;
+    setMicListening(false);
+    setPinModalOpen(false);
+    setPinUnlocked(false);
     interactionRef.current = null;
     setOpened(false);
     setReady(false);
@@ -284,6 +300,25 @@ export function ArCardStage({
       canvas.id = "camerafeed";
       canvas.className = "bingkay-ar-camera";
       canvas.setAttribute("aria-label", "Tampilan kamera AR Bingkay AR");
+      let swipeStartY: number | null = null;
+      let swipeStartAt = 0;
+      canvas.addEventListener("pointerdown", (event) => {
+        swipeStartY = event.clientY;
+        swipeStartAt = performance.now();
+      });
+      canvas.addEventListener("pointerup", (event) => {
+        if (swipeStartY === null) return;
+        const dy = event.clientY - swipeStartY;
+        const dt = performance.now() - swipeStartAt;
+        swipeStartY = null;
+        const curKey = propsRef.current.design?.ornamentKey || getPreset(propsRef.current.presetKey).key;
+        // Swipe up gesture for Graduation toga toss
+        if (curKey === "graduation" && dy < -55 && dt < 500) {
+          if (interactionRef.current?.started === null) {
+            activateOrnament();
+          }
+        }
+      });
       canvas.addEventListener("click", (event) => {
         const interaction = interactionRef.current;
         const target = cardGroupRef.current ?? interaction?.group;
@@ -395,7 +430,7 @@ export function ArCardStage({
         canvas,
         cameraConfig: { direction: XR8.XrConfig.camera().BACK },
         allowedDevices: XR8.XrConfig.device().ANY,
-        glContextConfig: { antialias: true, powerPreference: "high-performance" },
+        glContextConfig: { antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true },
       });
     } catch (err: any) {
       failSession(session, err);
@@ -431,6 +466,19 @@ export function ArCardStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const triggerRevealNow = () => {
+    const interaction = interactionRef.current;
+    if (!interaction) return;
+    blowHandleRef.current?.stop();
+    blowHandleRef.current = null;
+    setMicListening(false);
+    interaction.started = performance.now();
+    setOpened(true);
+    const curKey = propsRef.current.design?.ornamentKey || getPreset(propsRef.current.presetKey).key;
+    arAudio.playThemeReveal(curKey);
+    drawCardTexture();
+  };
+
   const activateOrnament = () => {
     const interaction = interactionRef.current;
     if (!interaction) return;
@@ -438,11 +486,79 @@ export function ArCardStage({
       interaction.started = null;
       interaction.reveal(0);
       setOpened(false);
-    } else {
-      interaction.started = performance.now();
-      setOpened(true);
+      arAudio.playResetTick();
+      drawCardTexture();
+      return;
     }
-    drawCardTexture();
+
+    const expectedPin = propsRef.current.design?.pinCode?.trim();
+    if (expectedPin && !pinUnlocked) {
+      setPinInput("");
+      setPinError("");
+      setPinModalOpen(true);
+      return;
+    }
+
+    triggerRevealNow();
+  };
+
+  const handlePinSubmit = () => {
+    const expectedPin = propsRef.current.design?.pinCode?.trim() || "";
+    if (pinInput.trim() === expectedPin) {
+      setPinUnlocked(true);
+      setPinModalOpen(false);
+      setPinError("");
+      triggerRevealNow();
+    } else {
+      setPinError("PIN belum cocok. Coba lagi ya!");
+    }
+  };
+
+  const toggleMicBlow = async () => {
+    if (micListening) {
+      blowHandleRef.current?.stop();
+      blowHandleRef.current = null;
+      setMicListening(false);
+      return;
+    }
+    setMicListening(true);
+    const handle = await startBlowListener(
+      () => {
+        setMicListening(false);
+        triggerRevealNow();
+      },
+      (msg) => {
+        setMicListening(false);
+        setStatusMsg(msg);
+      }
+    );
+    if (handle) {
+      blowHandleRef.current = handle;
+    } else {
+      setMicListening(false);
+    }
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    arAudio.setMuted(next);
+  };
+
+  const captureArSnapshot = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    try {
+      const dataUrl = canvas.toDataURL("image/png");
+      const link = document.createElement("a");
+      link.download = `bingkay-ar-moment-${Date.now()}.png`;
+      link.href = dataUrl;
+      link.click();
+      setStatusMsg("Foto momen AR berhasil disimpan!");
+      setTimeout(() => setStatusMsg(null), 2200);
+    } catch {
+      setStatusMsg("Gagal mengambil foto AR di browser ini.");
+    }
   };
 
   const recenterCard = () => {
@@ -477,21 +593,127 @@ export function ArCardStage({
       )}
 
       {xrRunning && ready && (
-        <button
-          className="btn btn-accent"
-          type="button"
-          onClick={activateOrnament}
+        <div
+          style={{
+            position: "fixed",
+            zIndex: 1090,
+            top: statusMsg ? 58 : 16,
+            right: 16,
+            display: "flex",
+            gap: 8,
+            pointerEvents: "none",
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-outline-light btn-sm px-2 py-1"
+            style={{ pointerEvents: "auto", backdropFilter: "blur(8px)", background: "rgba(15,23,42,.68)" }}
+            onClick={toggleMute}
+          >
+            {muted ? "Suara Off" : "Suara On"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-light btn-sm px-2 py-1"
+            style={{ pointerEvents: "auto", backdropFilter: "blur(8px)", background: "rgba(15,23,42,.68)" }}
+            onClick={captureArSnapshot}
+          >
+            Foto AR
+          </button>
+        </div>
+      )}
+
+      {xrRunning && ready && (
+        <div
           style={{
             position: "absolute",
             bottom: "calc(74px + env(safe-area-inset-bottom))",
             left: "50%",
             transform: "translateX(-50%)",
-            pointerEvents: "auto",
-            boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)",
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+            pointerEvents: "none",
+            whiteSpace: "nowrap",
           }}
         >
-          {opened ? interactionMeta.resetLabel : interactionMeta.actionLabel}
-        </button>
+          <button
+            className="btn btn-accent"
+            type="button"
+            onClick={activateOrnament}
+            style={{ pointerEvents: "auto", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)" }}
+          >
+            {opened ? interactionMeta.resetLabel : interactionMeta.actionLabel}
+          </button>
+
+          {!opened && activeOrnamentKey === "birthday" && (
+            <button
+              type="button"
+              className={`btn btn-sm px-3 py-2 ${micListening ? "btn-warning" : "btn-outline-light"}`}
+              style={{ pointerEvents: "auto", backdropFilter: "blur(8px)", background: micListening ? undefined : "rgba(15,23,42,.72)" }}
+              onClick={() => void toggleMicBlow()}
+            >
+              {micListening ? "Tiup sekarang…" : "Tiup Mic"}
+            </button>
+          )}
+
+          {opened && (
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(
+                `Terima kasih banyak untuk kartu AR "${preset.title}"-nya! Keren banget!`
+              )}`}
+              target="_blank"
+              rel="noreferrer"
+              className="btn btn-success btn-sm px-3 py-2"
+              style={{ pointerEvents: "auto", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)" }}
+            >
+              Balas WA
+            </a>
+          )}
+        </div>
+      )}
+
+      {xrRunning && pinModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1100,
+            background: "rgba(15,23,42,.72)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+            pointerEvents: "auto",
+          }}
+        >
+          <div className="bg-white rounded-4 p-4 shadow-lg w-100" style={{ maxWidth: 340 }}>
+            <h3 className="h6 fw-bold mb-1">Masukkan PIN Rahasia</h3>
+            <p className="small text-secondary mb-3">Kartu kado ini dikunci dengan PIN oleh pengirim.</p>
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              className="form-control text-center font-mono-num mb-2"
+              placeholder="Contoh: 2408"
+              value={pinInput}
+              onChange={(e) => setPinInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handlePinSubmit();
+              }}
+            />
+            {pinError && <div className="small text-danger mb-2">{pinError}</div>}
+            <div className="d-flex gap-2 mt-2">
+              <button type="button" className="btn btn-outline-secondary btn-sm flex-grow-1" onClick={() => setPinModalOpen(false)}>
+                Batal
+              </button>
+              <button type="button" className="btn btn-accent btn-sm flex-grow-1" onClick={handlePinSubmit}>
+                Buka Kado
+              </button>
+            </div>
+          </div>
+        </div>
       )}
       {xrRunning && (
         <div

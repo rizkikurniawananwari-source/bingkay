@@ -9,6 +9,8 @@ interface Studio3dPreviewProps {
   design: CardDesignConfig;
   opened: boolean;
   onToggleOpen: () => void;
+  onSwipeReveal?: () => void;
+  onRegisterCapture?: (fn: (() => string | null) | null) => void;
   autoRotate: boolean;
   backdrop: StudioBackdrop;
   resetSignal: number;
@@ -18,6 +20,8 @@ export function Studio3dPreview({
   design,
   opened,
   onToggleOpen,
+  onSwipeReveal,
+  onRegisterCapture,
   autoRotate,
   backdrop,
   resetSignal,
@@ -33,6 +37,8 @@ export function Studio3dPreview({
   autoRotateRef.current = autoRotate;
   const onToggleRef = useRef(onToggleOpen);
   onToggleRef.current = onToggleOpen;
+  const onSwipeRef = useRef(onSwipeReveal);
+  onSwipeRef.current = onSwipeReveal;
 
   const photoImgRef = useRef<HTMLImageElement | null>(null);
   const textureRef = useRef<any>(null);
@@ -198,7 +204,12 @@ export function Studio3dPreview({
     heroLight.position.set(0.2, 0.25, 1.2);
     scene.add(heroLight);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true,
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -210,6 +221,14 @@ export function Studio3dPreview({
     renderer.domElement.style.cursor = "grab";
     renderer.domElement.style.touchAction = "none";
     container.appendChild(renderer.domElement);
+    onRegisterCapture?.(() => {
+      try {
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL("image/png");
+      } catch {
+        return null;
+      }
+    });
 
     // Procedural PMREM studio reflection map so metallic gold & glossy vinyl gleam authentically
     let envRT: any = null;
@@ -307,9 +326,11 @@ export function Studio3dPreview({
     ornamentRef.current = built;
     redrawTexture();
 
-    // Pointer orbit + tap-to-interact
+    // Pointer orbit + tap-to-interact + swipe-up gesture
     let dragging = false;
     let movedDist = 0;
+    let startY = 0;
+    let startAt = 0;
     let lastX = 0;
     let lastY = 0;
     const dom = renderer.domElement;
@@ -317,6 +338,8 @@ export function Studio3dPreview({
     const onPointerDown = (e: PointerEvent) => {
       dragging = true;
       movedDist = 0;
+      startY = e.clientY;
+      startAt = performance.now();
       lastX = e.clientX;
       lastY = e.clientY;
       dom.style.cursor = "grabbing";
@@ -339,6 +362,15 @@ export function Studio3dPreview({
       dragging = false;
       dom.style.cursor = "grab";
       dom.releasePointerCapture?.(e.pointerId);
+
+      // Fast upward swipe triggers Graduation toga toss
+      const swipeDy = e.clientY - startY;
+      const swipeDt = performance.now() - startAt;
+      const activeKey = designRef.current.ornamentKey || designRef.current.presetKey;
+      if (activeKey === "graduation" && !openedRef.current && swipeDy < -60 && swipeDt < 420) {
+        onSwipeRef.current?.();
+        return;
+      }
 
       // Treat short taps (< 8px movement) as interactive card tap
       if (movedDist < 8) {
@@ -444,6 +476,7 @@ export function Studio3dPreview({
           m?.dispose?.();
         });
       });
+      onRegisterCapture?.(null);
       envRT?.dispose?.();
       renderer.dispose();
       dom.remove();
