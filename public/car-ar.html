@@ -166,6 +166,11 @@
         let vehicleHeight = 0.45;
         let targetExposure = 0.95;
         let lastFrameTime = 0;
+        let arWatchdog = null;
+        let arResumeWatchdog = null;
+        let arCameraReady = false;
+        let arLastFrameAt = 0;
+        let arStartedAt = 0;
 
         // Pre-allocated scratch math objects to avoid per-frame GC stalls.
         const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -194,6 +199,15 @@
         };
 
         function stopAr() {
+            if (arWatchdog) {
+                clearInterval(arWatchdog);
+                arWatchdog = null;
+            }
+            if (arResumeWatchdog) {
+                clearTimeout(arResumeWatchdog);
+                arResumeWatchdog = null;
+            }
+            arCameraReady = false;
             if (!xrStarted || !window.XR8) return;
             xrStarted = false;
             try {
@@ -214,7 +228,16 @@
             lastFrameTime = 0;
             try {
                 if (document.hidden) XR8.pause();
-                else XR8.resume();
+                else {
+                    XR8.resume();
+                    arCameraReady = false;
+                    if (arResumeWatchdog) clearTimeout(arResumeWatchdog);
+                    arResumeWatchdog = setTimeout(() => {
+                        if (!arCameraReady && xrStarted) {
+                            recoverFromArFailure('Kamera berhenti setelah aplikasi kembali aktif. Muat ulang halaman AR.');
+                        }
+                    }, 8000);
+                }
             } catch {}
         });
 
@@ -585,12 +608,32 @@
         function scenePipelineModule() {
             return {
                 name: 'nganten-car-ar',
+                onAttach: ({stream}) => {
+                    const track = stream?.getVideoTracks?.()?.[0];
+                    if (!track) {
+                        recoverFromArFailure('Kamera tidak menghasilkan video. Tutup aplikasi lain yang memakai kamera lalu coba lagi.');
+                    }
+                    track?.addEventListener('ended', () => {
+                        if (xrStarted) {
+                            recoverFromArFailure('Stream kamera terputus. Aktifkan kembali kamera lalu coba lagi.');
+                        }
+                    });
+                    track?.addEventListener('mute', () => {
+                        say('Kamera tersendat. Menyambungkan kembali…');
+                    });
+                    track?.addEventListener('unmute', () => {
+                        arCameraReady = true;
+                        say('Kamera kembali aktif');
+                    });
+                },
                 onCameraStatusChange: ({status}) => {
                     if (status === 'requesting') {
                         say('Izinkan akses kamera di browser…');
                     } else if (status === 'hasStream') {
+                        arCameraReady = true;
                         say('Kamera terhubung. Mengaktifkan pelacakan AR…');
                     } else if (status === 'hasVideo') {
+                        arCameraReady = true;
                         say('Arahkan kamera ke lantai atau permukaan datar');
                     } else if (status === 'failed') {
                         recoverFromArFailure('Akses kamera gagal. Buka pengaturan browser untuk mengizinkan kamera.');
@@ -600,7 +643,15 @@
                     console.error('XR8 exception:', error);
                     recoverFromArFailure('Kendala AR: ' + (error?.message || 'Periksa izin kamera'));
                 },
+                onCanvasSizeChange: ({canvasWidth, canvasHeight}) => {
+                    if (!arRenderer || !arCamera || !canvasWidth || !canvasHeight) return;
+                    arRenderer.setPixelRatio(1);
+                    arRenderer.setSize(canvasWidth, canvasHeight, false);
+                    XR8.XrController.updateCameraProjectionMatrix({origin: arCamera.position, facing: arCamera.quaternion});
+                },
                 onStart: ({canvas, canvasWidth, canvasHeight}) => {
+                    arCameraReady = true;
+                    arLastFrameAt = performance.now();
                     const xrScene = XR8.Threejs.xrScene();
                     const scene = xrScene.scene;
                     const camera = xrScene.camera;
@@ -614,6 +665,7 @@
                     renderer.shadowMap.enabled = false;
                     renderer.sortObjects = true;
                     if (canvasWidth && canvasHeight) {
+                        renderer.setPixelRatio(1);
                         renderer.setSize(canvasWidth, canvasHeight, false);
                     }
                     const maxAniso = Math.min(8, renderer.capabilities?.getMaxAnisotropy?.() || 4);
@@ -680,6 +732,7 @@
                     bindTouchControls(canvas);
                 },
                 onUpdate: ({processCpuResult}) => {
+                    arLastFrameAt = performance.now();
                     if (!arCamera) return;
                     const now = performance.now();
                     const dt = lastFrameTime ? Math.min(0.08, (now - lastFrameTime) / 1000) : 0.016;
@@ -1149,41 +1202,16 @@
         // Immediately begin downloading and preparing the 3D model
         preloadVehicle(true).catch((e) => console.warn('Preload failed:', e));
 
-        async function waitForXR8(timeoutMs = 10000) {
-            if (window.XR8 && XR8.Threejs && XR8.XrController) return window.XR8;
-            return new Promise((resolve, reject) => {
-                const timer = setTimeout(() => {
-                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
-                        resolve(window.XR8);
-                    } else {
-                        reject(new Error('Engine AR sedang memuat atau koneksi lambat. Coba lagi sebentar.'));
-                    }
-                }, timeoutMs);
-
-                const checkReady = () => {
-                    if (window.XR8 && XR8.Threejs && XR8.XrController) {
-                        clearTimeout(timer);
-                        resolve(window.XR8);
-                        return true;
-                    }
-                    return false;
-                };
-
-                if (!checkReady()) {
-                    window.addEventListener('xrloaded', () => {
-                        checkReady();
-                    }, { once: true });
-                }
-            });
-        }
-
-        async function verifyCameraAccess() {
+        function verifyCameraAccess() {
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
                 throw new Error('Browser tidak mendukung akses kamera langsung. Buka di Chrome atau Safari.');
             }
+            if (!window.isSecureContext) {
+                throw new Error('Akses kamera membutuhkan koneksi HTTPS atau localhost.');
+            }
         }
 
-        async function startAr() {
+        function startAr() {
             if (xrStarted) return;
 
             const previewCanvas = document.getElementById('previewCanvas');
@@ -1194,21 +1222,20 @@
             say('Menyiapkan kamera AR…');
 
             try {
-                // 1. Verifikasi akses kamera langsung
-                await verifyCameraAccess();
-
-                // 2. Pastikan model 3D sudah siap
+                verifyCameraAccess();
                 if (!preparedCar) {
-                    say('Menyiapkan model 3D…');
-                    await preloadVehicle(true);
+                    say('Model 3D masih dimuat. Tunggu sampai preview siap lalu coba lagi.');
+                    return;
+                }
+                if (!window.XR8?.Threejs || !window.XR8?.XrController) {
+                    say('AR engine masih dimuat. Tunggu sebentar lalu tekan Mulai AR lagi.');
+                    return;
                 }
 
-                // 3. Pastikan engine AR siap
-                say('Menginisialisasi AR engine…');
-                await waitForXR8();
-
-                // 4. Masuk ke mode kamera AR
+                const XR8 = window.XR8;
                 xrStarted = true;
+                arStartedAt = performance.now();
+                arLastFrameAt = 0;
                 if (previewRaf) cancelAnimationFrame(previewRaf);
 
                 if (previewCanvas) previewCanvas.style.display = 'none';
@@ -1218,7 +1245,7 @@
 
                 say('Membuka kamera AR…');
 
-                XR8.XrController.configure({disableWorldTracking: false, enableLighting: true});
+                XR8.XrController.configure({disableWorldTracking: false, enableWorldPoints: true, enableLighting: true, scale: 'absolute'});
                 XR8.clearCameraPipelineModules();
                 const modules = [
                     XR8.GlTextureRenderer.pipelineModule(),
@@ -1233,16 +1260,29 @@
                     allowedDevices: XR8.XrConfig.device().ANY,
                     cameraConfig: {direction: XR8.XrConfig.camera().BACK},
                     glContextConfig: {
-                        antialias: true,
-                        powerPreference: 'high-performance'
+                        antialias: true
                     }
                 });
+                if (arWatchdog) clearInterval(arWatchdog);
+                arWatchdog = setInterval(() => {
+                    const lastFrame = arLastFrameAt || arStartedAt;
+                    const staleAfter = arLastFrameAt ? 8000 : 15000;
+                    if (xrStarted && performance.now() - lastFrame > staleAfter) {
+                        recoverFromArFailure('Kamera tidak merespons. Tutup aplikasi lain yang memakai kamera atau muat ulang halaman.');
+                    }
+                }, 2000);
                 tools.classList.add('ready');
             } catch (error) {
                 console.error('AR startup failed:', error);
                 recoverFromArFailure(error?.message || 'Gagal membuka kamera AR. Periksa izin akses kamera.');
             }
         }
+
+        const arCanvasForContext = document.getElementById('camerafeed');
+        arCanvasForContext?.addEventListener('webglcontextlost', (event) => {
+            event.preventDefault();
+            recoverFromArFailure('Tampilan 3D terputus. Muat ulang pengalaman AR dan coba lagi.');
+        });
 
         startBtn.addEventListener('click', () => {
             if (!window.isSecureContext) {

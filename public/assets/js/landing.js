@@ -127,8 +127,12 @@
         const cameraCanvas = document.getElementById("camerafeed");
         const cameraNotice = document.getElementById("arCameraNotice");
         const cameraTestBtn = document.getElementById("cameraTestBtn");
-        const arFullscreenBtn = document.getElementById("arFullscreenBtn");
         let isCssFullscreen = false;
+        let xrWatchdog = null;
+        let xrResumeWatchdog = null;
+        let xrHasVideo = false;
+        let xrLastFrameAt = 0;
+        let xrStartedAt = 0;
 
         function setArMode(active) {
           isArActive = active;
@@ -455,7 +459,10 @@
             isCssFullscreen = true;
             updateFullscreenUi();
             xrRunning = true;
+            xrHasVideo = false;
             xrCardAligned = false;
+            xrStartedAt = performance.now();
+            xrLastFrameAt = 0;
             arStage.classList.add("xr-running");
 
             XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
@@ -470,12 +477,40 @@
             }
             modules.push({
               name: "kartaar-world-card",
+              onAttach: ({ stream }) => {
+                const track = stream?.getVideoTracks?.()?.[0];
+                if (!track) {
+                  stopXrSession();
+                  setXrStatus("Kamera tidak menghasilkan video. Tutup aplikasi lain yang memakai kamera lalu coba lagi.", true);
+                  return;
+                }
+                track.addEventListener("ended", () => {
+                  if (xrRunning) {
+                    stopXrSession();
+                    setXrStatus("Stream kamera terputus. Aktifkan kamera dan coba lagi.", true);
+                  }
+                });
+                track.addEventListener("mute", () => {
+                  if (xrRunning) setXrStatus("Kamera tersendat. Menyambungkan kembali…");
+                });
+                track.addEventListener("unmute", () => {
+                  if (xrRunning) {
+                    xrHasVideo = true;
+                    cameraNotice.classList.add("d-none");
+                  }
+                });
+              },
               onCameraStatusChange: ({ status }) => {
                 if (status === "requesting") {
-                  setXrStatus("Izinkan akses kamera di browser…");
+                  setXrStatus("Menyalakan kamera AR… setelah izin diberikan, tunggu hingga 15 detik.");
                 } else if (status === "hasStream") {
-                  setXrStatus("Kamera terhubung. Mengaktifkan pelacakan AR…");
+                  if (xrResumeWatchdog) {
+                    clearTimeout(xrResumeWatchdog);
+                    xrResumeWatchdog = null;
+                  }
+                  setXrStatus("Izin diterima. Menyiapkan gambar kamera…");
                 } else if (status === "hasVideo") {
+                  xrHasVideo = true;
                   cameraNotice.classList.add("d-none");
                 } else if (status === "failed") {
                   stopXrSession();
@@ -483,6 +518,7 @@
                 }
               },
               onStart: ({ canvasWidth, canvasHeight }) => {
+                xrLastFrameAt = performance.now();
                 const { camera, renderer } = XR8.Threejs.xrScene() || {};
                 if (renderer && canvasWidth && canvasHeight) {
                   renderer.setSize(canvasWidth, canvasHeight, false);
@@ -493,9 +529,14 @@
                   XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
                 }
                 createWorldCard();
-                cameraNotice.classList.add("d-none");
+                if (xrHasVideo) {
+                  cameraNotice.classList.add("d-none");
+                } else {
+                  setXrStatus("AR siap. Menunggu gambar kamera…");
+                }
               },
               onUpdate: () => {
+                xrLastFrameAt = performance.now();
                 if (!xrCardAligned && xrCardGroup) {
                   const { camera } = XR8.Threejs.xrScene() || {};
                   if (camera && (Math.abs(camera.quaternion.x) > 0.02 || Math.abs(camera.quaternion.y) > 0.02 || Math.abs(camera.quaternion.z) > 0.02)) {
@@ -518,9 +559,21 @@
               allowedDevices: XR8.XrConfig.device().ANY,
               glContextConfig: {
                 antialias: true,
-                powerPreference: "high-performance",
               },
             });
+            if (xrWatchdog) clearInterval(xrWatchdog);
+            xrWatchdog = setInterval(() => {
+              const lastFrame = xrLastFrameAt || xrStartedAt;
+              const staleAfter = xrLastFrameAt ? 8000 : 15000;
+              const cameraStartupTimedOut = !xrHasVideo && performance.now() - xrStartedAt > 25000;
+              if (xrRunning && cameraStartupTimedOut) {
+                stopXrSession();
+                setXrStatus("Kamera belum mengirim video. Pastikan izin kamera aktif, lalu coba lagi di Safari.", true);
+              } else if (xrRunning && xrHasVideo && performance.now() - lastFrame > staleAfter) {
+                stopXrSession();
+                setXrStatus("Kamera tidak merespons. Tutup aplikasi lain yang memakai kamera atau muat ulang halaman.", true);
+              }
+            }, 2000);
             cameraTestBtn.disabled = false;
             cameraTestBtn.textContent = "Hentikan AR";
             toggleArBtn.textContent = "AR Aktif";
@@ -535,6 +588,11 @@
 
         function stopXrSession() {
           const wasRunning = xrRunning || arStage.classList.contains("xr-running");
+          if (xrWatchdog) {
+            clearInterval(xrWatchdog);
+            xrWatchdog = null;
+          }
+          xrHasVideo = false;
           disposeWorldCard();
           try { window.XR8?.stop?.(); } catch (_) {}
           try { window.XR8?.clearCameraPipelineModules?.(); } catch (_) {}
@@ -564,29 +622,9 @@
           const active = isStageFullscreen();
           arStage.classList.toggle("is-fullscreen", isCssFullscreen);
           document.body.classList.toggle("ar-fullscreen-lock", isCssFullscreen);
-          if (arFullscreenBtn) {
-            arFullscreenBtn.setAttribute("aria-pressed", active ? "true" : "false");
-            arFullscreenBtn.setAttribute("aria-label", active ? "Keluar dari layar penuh AR" : "Tampilkan AR layar penuh");
-            arFullscreenBtn.title = active ? "Keluar layar penuh" : "Layar penuh";
-          }
           if (xrRunning && !active) {
             stopXrSession();
           }
-        }
-
-        async function enterArFullscreen() {
-          const req = arStage.requestFullscreen || arStage.webkitRequestFullscreen;
-          if (typeof req === "function") {
-            try {
-              await req.call(arStage);
-              if (isNativeFullscreen()) {
-                updateFullscreenUi();
-                return;
-              }
-            } catch (_) {}
-          }
-          isCssFullscreen = true;
-          updateFullscreenUi();
         }
 
         async function exitArFullscreen() {
@@ -600,17 +638,18 @@
           updateFullscreenUi();
         }
 
-        if (arFullscreenBtn) {
-          arFullscreenBtn.addEventListener("click", () => {
-            if (isStageFullscreen()) exitArFullscreen();
-            else enterArFullscreen();
-          });
-        }
-
         document.addEventListener("fullscreenchange", updateFullscreenUi);
         document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && isCssFullscreen) exitArFullscreen();
+        });
+
+        cameraCanvas.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          if (xrRunning) {
+            stopXrSession();
+            setXrStatus("Tampilan 3D terputus. Muat ulang pengalaman AR dan coba lagi.", true);
+          }
         });
 
         cameraCanvas.addEventListener("click", () => {
@@ -626,7 +665,17 @@
           if (!xrRunning || !window.XR8) return;
           try {
             if (document.hidden) window.XR8.pause?.();
-            else window.XR8.resume?.();
+            else {
+              window.XR8.resume?.();
+              xrHasVideo = false;
+              if (xrResumeWatchdog) clearTimeout(xrResumeWatchdog);
+              xrResumeWatchdog = setTimeout(() => {
+                if (xrRunning && !xrHasVideo) {
+                  stopXrSession();
+                  setXrStatus("Kamera berhenti setelah halaman kembali aktif. Muat ulang halaman AR.", true);
+                }
+              }, 8000);
+            }
           } catch (_) {}
         });
 

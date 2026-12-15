@@ -119,6 +119,7 @@ export function LandingPage() {
 
             <nav className="d-none d-lg-flex align-items-center gap-4" aria-label="Navigasi utama">
               <a href="#katalog" className="nav-link-clean">Katalog</a>
+              <a href="./studio.html" className="nav-link-clean">Studio Editor</a>
               <a href="#simulasi-ar" className="nav-link-clean">Coba Demo</a>
               <a href="#ar-mobil" className="nav-link-clean">AR Mobil</a>
               <Link to="/customer" className="nav-link-clean">Panel Pelanggan</Link>
