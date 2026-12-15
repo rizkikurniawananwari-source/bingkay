@@ -1,4 +1,5 @@
 import type { DemoKey } from "../types";
+import { attachBlenderGlbIfAvailable, type GlbAnimator } from "./glb-ornament";
 
 export type OrnamentKey = DemoKey | "heart" | "trophy" | "rocket";
 
@@ -841,8 +842,33 @@ export function buildCardOrnament(
       bloom.scale.setScalar(.5 + .5*easeOutCubic(progress));
     };
   }
-  reveal(0);
-  return { group, reveal, update, durationMs: meta.durationMs };
+  let lastProgress = 0;
+  let glbAnimator: GlbAnimator | null = null;
+
+  const combinedReveal = (progress: number) => {
+    lastProgress = progress;
+    if (glbAnimator) {
+      glbAnimator.reveal(progress);
+    } else {
+      reveal(progress);
+    }
+  };
+
+  const combinedUpdate = (now: number, progress: number) => {
+    if (glbAnimator) {
+      glbAnimator.update(now, progress);
+    } else {
+      update?.(now, progress);
+    }
+  };
+
+  attachBlenderGlbIfAvailable(key, group, (animator) => {
+    glbAnimator = animator;
+    animator.reveal(lastProgress);
+  });
+
+  combinedReveal(0);
+  return { group, reveal: combinedReveal, update: combinedUpdate, durationMs: meta.durationMs };
 }
 
 function addThemeStage(T: any, group: any, key: OrnamentKey, gold: number, teal: number) {

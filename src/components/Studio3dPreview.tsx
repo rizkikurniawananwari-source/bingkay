@@ -128,6 +128,7 @@ export function Studio3dPreview({
 
     if (ornamentRef.current) {
       const old = ornamentRef.current.group;
+      old.userData?.cancelGlb?.();
       group.remove(old);
       old.traverse((node: any) => {
         node.geometry?.dispose?.();
@@ -177,6 +178,16 @@ export function Studio3dPreview({
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, container.clientWidth / Math.max(1, container.clientHeight), 0.1, 50);
     camera.position.set(0, 0.04, rotRef.current.zoom);
+
+    // 3-point PBR studio light rig for metallic & glossy Blender GLB models
+    const hemiLight = new THREE.HemisphereLight(0xfffaf0, 0x334155, 1.4);
+    scene.add(hemiLight);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.9);
+    keyLight.position.set(2.2, 3.2, 3.0);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0xdbeafe, 0.95);
+    rimLight.position.set(-2.4, 1.5, -1.8);
+    scene.add(rimLight);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));

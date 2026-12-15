@@ -103,6 +103,7 @@ export function ArCardStage({
   const disposeWorldCard = () => {
     const group = cardGroupRef.current;
     if (!group) return;
+    interactionRef.current?.group?.userData?.cancelGlb?.();
     try {
       window.XR8?.Threejs?.xrScene?.()?.scene?.remove(group);
     } catch {}
@@ -131,6 +132,20 @@ export function ArCardStage({
 
     const group = new THREE.Group();
     cardGroupRef.current = group;
+
+    // Ensure 3-point PBR lighting exists in the XR8 scene for Blender GLB models
+    if (!scene.getObjectByName("bingkay-pbr-lights")) {
+      const lights = new THREE.Group();
+      lights.name = "bingkay-pbr-lights";
+      lights.add(new THREE.HemisphereLight(0xfffaf0, 0x334155, 1.4));
+      const key = new THREE.DirectionalLight(0xfff5e4, 1.9);
+      key.position.set(2.2, 3.2, 3.0);
+      lights.add(key);
+      const rim = new THREE.DirectionalLight(0xdbeafe, 0.95);
+      rim.position.set(-2.4, 1.5, -1.8);
+      lights.add(rim);
+      scene.add(lights);
+    }
 
     const cardCanvas = document.createElement("canvas");
     cardCanvas.width = 1024;
