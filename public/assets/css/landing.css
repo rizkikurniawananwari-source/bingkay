@@ -719,6 +719,24 @@
         touch-action: none;
       }
 
+      /* XR8 can move its canvas to body; do not rely on an .ar-stage ancestor. */
+      body.ar-fullscreen-lock > canvas.bingkay-ar-camera {
+        display: block;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1080;
+        touch-action: none;
+      }
+
+      .bingkay-ar-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1090;
+        pointer-events: none;
+      }
+
       .ar-card-surface {
         width: 100%;
         max-width: 350px;

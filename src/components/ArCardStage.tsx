@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { waitForArEngine, arErrorMessage } from "../lib/ar-runtime";
 import { getPreset } from "../lib/presets";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -39,7 +41,10 @@ export function ArCardStage({
   const alignedRef = useRef(false);
 
   const [xrRunning, setXrRunning] = useState(false);
-  const [xrStarting, setXrStarting] = useState(false);
+  const sessionRef = useRef(0);
+  const activeRef = useRef(false);
+  const startupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cleanupTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [statusError, setStatusError] = useState(false);
 
@@ -227,45 +232,100 @@ export function ArCardStage({
     scene.add(group);
   };
 
-  const stopXr = () => {
+  const clearStartupTimer = () => {
+    if (startupTimerRef.current) clearTimeout(startupTimerRef.current);
+    startupTimerRef.current = null;
+  };
+
+  const releaseEngine = () => {
     disposeWorldCard();
-    try {
-      window.XR8?.stop?.();
-      window.XR8?.clearCameraPipelineModules?.();
-    } catch {}
+    try { window.XR8?.stop?.(); } catch {}
+    try { window.XR8?.clearCameraPipelineModules?.(); } catch {}
+    canvasRef.current?.remove();
+    canvasRef.current = null;
+  };
+
+  const stopXr = () => {
+    sessionRef.current += 1;
+    activeRef.current = false;
+    clearStartupTimer();
+    if (cleanupTimerRef.current) clearTimeout(cleanupTimerRef.current);
+    cleanupTimerRef.current = null;
+    releaseEngine();
     document.body.classList.remove("ar-fullscreen-lock");
     alignedRef.current = false;
     setXrRunning(false);
-    setXrStarting(false);
     setStatusMsg(null);
     setStatusError(false);
     onSessionChange?.(false);
   };
 
-  const startXr = () => {
-    if (xrRunning || xrStarting) return;
+  const failSession = (session: number, error: unknown) => {
+    if (session !== sessionRef.current || !activeRef.current) return;
+    activeRef.current = false;
+    sessionRef.current += 1;
+    clearStartupTimer();
+    // Engine callbacks may still be iterating their modules. Tear down after dispatch.
+    cleanupTimerRef.current = setTimeout(() => {
+      cleanupTimerRef.current = null;
+      releaseEngine();
+    }, 0);
+    document.body.classList.remove("ar-fullscreen-lock");
+    setXrRunning(false);
+    setStatusError(true);
+    setStatusMsg(arErrorMessage(error));
+    onSessionChange?.(false);
+  };
+
+  const startXr = async () => {
+    if (activeRef.current) return;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       setStatusError(true);
       setStatusMsg("Kamera AR membutuhkan HTTPS atau localhost pada browser yang mendukung WebGL.");
       return;
     }
-    if (!window.XR8 || !window.THREE) {
-      setStatusError(true);
-      setStatusMsg("Engine AR masih dimuat. Coba lagi sebentar.");
-      return;
+    if (cleanupTimerRef.current) {
+      clearTimeout(cleanupTimerRef.current);
+      cleanupTimerRef.current = null;
+      releaseEngine();
     }
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    setXrStarting(true);
+    const session = ++sessionRef.current;
+    activeRef.current = true;
     setStatusError(false);
-    setStatusMsg("Meminta izin kamera dan menyiapkan AR…");
-    document.body.classList.add("ar-fullscreen-lock");
+    setStatusMsg("Menyiapkan engine AR?");
     setXrRunning(true);
-    alignedRef.current = false;
+    document.body.classList.add("ar-fullscreen-lock");
     onSessionChange?.(true);
+    alignedRef.current = false;
 
     try {
+      // iOS requires this request while the start click still has user activation.
+      const orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
+        requestPermission?: () => Promise<string>;
+      };
+      const permission = orientation?.requestPermission?.();
+      if (permission && await permission !== "granted") {
+        throw { type: "permission", permission: "deviceorientation" };
+      }
+      if (session !== sessionRef.current) return;
+      await waitForArEngine(() => session !== sessionRef.current);
+      if (session !== sessionRef.current) return;
+      // XR8 may reparent its canvas. Keep it outside React's managed children.
+      const canvas = document.createElement("canvas");
+      canvas.id = "camerafeed";
+      canvas.className = "bingkay-ar-camera";
+      canvas.setAttribute("aria-label", "Tampilan kamera AR Bingkay AR");
+      canvas.addEventListener("click", recenterCard);
+      canvas.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        failSession(session, new Error("Tampilan 3D terputus. Coba mulai AR kembali."));
+      });
+      document.body.appendChild(canvas);
+      canvasRef.current = canvas;
+      setStatusMsg("Meminta izin kamera dan menyiapkan AR?");
+      startupTimerRef.current = setTimeout(() => {
+        failSession(session, new Error("Kamera AR belum merespons. Periksa izin kamera dan sensor gerak, lalu coba lagi."));
+      }, 45000);
       const XR8 = window.XR8;
       XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
       XR8.clearCameraPipelineModules?.();
@@ -281,16 +341,16 @@ export function ArCardStage({
       modules.push({
         name: "bingkay-world-card",
         onCameraStatusChange: ({ status }: { status: string }) => {
+          if (session !== sessionRef.current || !activeRef.current) return;
           if (status === "requesting") setStatusMsg("Izinkan akses kamera di browser…");
           else if (status === "hasStream") setStatusMsg("Kamera terhubung. Mengaktifkan pelacakan AR…");
-          else if (status === "hasVideo") setStatusMsg(null);
+          else if (status === "hasVideo") setStatusMsg("Arahkan kamera ke sekitar untuk menyiapkan kartu?");
           else if (status === "failed") {
-            stopXr();
-            setStatusError(true);
-            setStatusMsg("Akses kamera ditolak atau tidak tersedia.");
+            failSession(session, { type: "permission", permission: "camera" });
           }
         },
         onStart: ({ canvasWidth, canvasHeight }: { canvasWidth?: number; canvasHeight?: number }) => {
+          if (session !== sessionRef.current || !activeRef.current) return;
           const { camera, renderer } = XR8.Threejs.xrScene() || {};
           if (renderer && canvasWidth && canvasHeight) {
             renderer.setSize(canvasWidth, canvasHeight, false);
@@ -301,9 +361,11 @@ export function ArCardStage({
             XR8.XrController.updateCameraProjectionMatrix({ origin: camera.position, facing: camera.quaternion });
           }
           createWorldCard();
+          clearStartupTimer();
           setStatusMsg(null);
         },
         onUpdate: () => {
+          if (session !== sessionRef.current || !activeRef.current) return;
           const now = performance.now() / 1000;
           if (!alignedRef.current && cardGroupRef.current) {
             const { camera } = XR8.Threejs.xrScene() || {};
@@ -323,25 +385,19 @@ export function ArCardStage({
           });
         },
         onException: (err: any) => {
-          stopXr();
-          setStatusError(true);
-          setStatusMsg("Kesalahan AR: " + (err?.message || "Periksa izin kamera/WebGL."));
+          failSession(session, err);
         },
       });
 
       XR8.addCameraPipelineModules(modules);
-      XR8.run({
+      await XR8.run({
         canvas,
         cameraConfig: { direction: XR8.XrConfig.camera().BACK },
         allowedDevices: XR8.XrConfig.device().ANY,
         glContextConfig: { antialias: true, powerPreference: "high-performance" },
       });
     } catch (err: any) {
-      stopXr();
-      setStatusError(true);
-      setStatusMsg("Gagal memulai AR: " + (err?.message || "Periksa izin kamera."));
-    } finally {
-      setXrStarting(false);
+      failSession(session, err);
     }
   };
 
@@ -373,15 +429,8 @@ export function ArCardStage({
     }
   };
 
-  return (
-    <div className={`ar-stage ${previewActive && !xrRunning ? "is-ar-active" : ""} ${xrRunning ? "xr-running is-fullscreen" : ""}`}>
-      <canvas
-        ref={canvasRef}
-        id="camerafeed"
-        aria-label="Tampilan kamera AR Bingkay AR"
-        onClick={recenterCard}
-      />
-
+  const sessionUi = (
+    <>
       {statusMsg && (
         <div
           className="small text-center"
@@ -436,6 +485,13 @@ export function ArCardStage({
         </div>
       )}
 
+    </>
+  );
+
+  return (
+    <>
+    <div className={`ar-stage ${previewActive && !xrRunning ? "is-ar-active" : ""}`}>
+      {!xrRunning && sessionUi}
       {!xrRunning && (
         <>
           <div className="ar-hologram" aria-live="polite">
@@ -461,5 +517,9 @@ export function ArCardStage({
         </>
       )}
     </div>
+    {xrRunning && createPortal(
+      <div className="bingkay-ar-overlay">{sessionUi}</div>, document.body
+    )}
+    </>
   );
 }
