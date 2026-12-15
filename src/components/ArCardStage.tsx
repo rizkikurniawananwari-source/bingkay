@@ -133,17 +133,20 @@ export function ArCardStage({
     const group = new THREE.Group();
     cardGroupRef.current = group;
 
-    // Ensure 3-point PBR lighting exists in the XR8 scene for Blender GLB models
+    // Ensure 3-point PBR lighting + warm hero light exists in the XR8 scene for Blender GLB models
     if (!scene.getObjectByName("bingkay-pbr-lights")) {
       const lights = new THREE.Group();
       lights.name = "bingkay-pbr-lights";
-      lights.add(new THREE.HemisphereLight(0xfffaf0, 0x334155, 1.4));
-      const key = new THREE.DirectionalLight(0xfff5e4, 1.9);
-      key.position.set(2.2, 3.2, 3.0);
+      lights.add(new THREE.HemisphereLight(0xfff8eb, 0x1e293b, 1.4));
+      const key = new THREE.DirectionalLight(0xfff0d4, 2.2);
+      key.position.set(2.4, 3.4, 3.2);
       lights.add(key);
-      const rim = new THREE.DirectionalLight(0xdbeafe, 0.95);
-      rim.position.set(-2.4, 1.5, -1.8);
+      const rim = new THREE.DirectionalLight(0x93c5fd, 1.15);
+      rim.position.set(-2.6, 1.8, -1.6);
       lights.add(rim);
+      const hero = new THREE.PointLight(0xffd79a, 2.0, 4.0);
+      hero.position.set(0.2, 0.35, 1.2);
+      lights.add(hero);
       scene.add(lights);
     }
 

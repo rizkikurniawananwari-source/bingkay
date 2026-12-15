@@ -371,9 +371,23 @@ export function attachBlenderGlbIfAvailable(
       (gltf: any) => {
         if (cancelled || !gltf?.scene) return;
         const model = gltf.scene;
-        // Scale & seat the Blender Y-up model nicely on the card ornament anchor
-        model.scale.setScalar(0.95);
-        model.position.set(0, -0.42, 0.35);
+        // Tabletop diorama placement: base ring rests cleanly on y = 0, centered on the flat card
+        model.scale.setScalar(1.0);
+        model.position.set(0, 0, 0);
+        model.rotation.set(0, 0, 0);
+
+        // Boost material richness for WebGL PBR rendering
+        model.traverse((node: any) => {
+          if (node.isMesh && node.material) {
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            mats.forEach((m: any) => {
+              if (typeof m.envMapIntensity === "number") m.envMapIntensity = 1.45;
+              if (m.emissive && m.emissiveIntensity && m.emissiveIntensity > 0) {
+                m.emissiveIntensity = Math.max(m.emissiveIntensity, 1.35);
+              }
+            });
+          }
+        });
 
         // Hide procedural fallback meshes cleanly and mount the Blender GLB model
         containerGroup.children.forEach((child: any) => {

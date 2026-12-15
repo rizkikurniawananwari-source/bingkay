@@ -88,38 +88,75 @@ export function renderCardCanvas(
   const frameStyle = config.frameStyle || "classic";
   const fonts = getFontFamily(config.fontStyle || "serif");
 
-  // Background paper
+  // Background paper with soft editorial gradient
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = paper;
+  const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.62, 40, w * 0.5, h * 0.5, h * 0.72);
+  if (dark) {
+    bgGrad.addColorStop(0, "#1f3242");
+    bgGrad.addColorStop(1, paper);
+  } else {
+    bgGrad.addColorStop(0, "#ffffff");
+    bgGrad.addColorStop(1, paper);
+  }
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Border / frame style
+  // Subtle hero stage spotlight halo behind the 3D centerpiece
+  ctx.save();
+  const haloGrad = ctx.createRadialGradient(w * 0.5, h * 0.66, 24, w * 0.5, h * 0.66, 330);
+  haloGrad.addColorStop(0, dark ? "rgba(239, 181, 78, 0.18)" : "rgba(15, 23, 42, 0.055)");
+  haloGrad.addColorStop(0.65, dark ? "rgba(239, 181, 78, 0.06)" : "rgba(15, 23, 42, 0.015)");
+  haloGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = haloGrad;
+  ctx.beginPath();
+  ctx.arc(w * 0.5, h * 0.66, 330, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Refined border / frame style
   ctx.strokeStyle = ink;
   if (frameStyle === "classic") {
-    ctx.lineWidth = 12;
-    ctx.strokeRect(22, 22, w - 44, h - 44);
+    ctx.lineWidth = 6;
+    ctx.globalAlpha = 0.72;
+    ctx.strokeRect(28, 28, w - 56, h - 56);
+    ctx.lineWidth = 2;
+    ctx.globalAlpha = 0.28;
+    ctx.strokeRect(42, 42, w - 84, h - 84);
+    ctx.globalAlpha = 1;
   } else if (frameStyle === "double") {
-    ctx.lineWidth = 10;
-    ctx.strokeRect(20, 20, w - 40, h - 40);
-    ctx.lineWidth = 3;
-    ctx.strokeRect(38, 38, w - 76, h - 76);
+    ctx.lineWidth = 8;
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(42, 42, w - 84, h - 84);
   } else {
-    ctx.lineWidth = 4;
-    ctx.globalAlpha = 0.45;
-    ctx.strokeRect(30, 30, w - 60, h - 60);
+    ctx.lineWidth = 3;
+    ctx.globalAlpha = 0.32;
+    ctx.strokeRect(32, 32, w - 64, h - 64);
     ctx.globalAlpha = 1;
   }
 
-  // Top category tag
+  // Top category pill tag
+  ctx.save();
+  ctx.font = `600 26px ${fonts.body}`;
+  const tagText = cur.tag.toUpperCase();
+  const tagW = Math.min(w - 150, ctx.measureText(tagText).width + 52);
+  const pillX = (w - tagW) / 2;
+  const pillY = 70;
+  ctx.fillStyle = ink;
+  ctx.globalAlpha = dark ? 0.22 : 0.1;
+  ctx.beginPath();
+  ctx.roundRect(pillX, pillY, tagW, 46, 23);
+  ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.fillStyle = ink;
   ctx.textAlign = "center";
-  ctx.font = `600 30px ${fonts.body}`;
-  ctx.fillText(cur.tag.toUpperCase(), w / 2, 102, w - 110);
+  ctx.fillText(tagText, w / 2, pillY + 32, w - 170);
+  ctx.restore();
 
   // Optional uploaded photo in upper area
   const hasPhoto = Boolean(options?.photoImage && options.photoImage.complete && options.photoImage.naturalWidth > 0);
-  let headingY = 230;
-  let bodyStartY = 322;
+  let headingY = 205;
+  let bodyStartY = 282;
 
   if (hasPhoto && options?.photoImage) {
     const img = options.photoImage;
@@ -186,8 +223,10 @@ export function renderCardCanvas(
     ctx.fillText(line, w / 2, y, w - 140);
   }
 
-  // Footer text
+  // Footer text cleanly at bottom
   ctx.fillStyle = ink;
-  ctx.font = `500 25px ${fonts.body}`;
-  ctx.fillText(config.footerText.trim() || "Dibuat dengan Bingkay AR", w / 2, h - 65, w - 110);
+  ctx.globalAlpha = 0.78;
+  ctx.font = `600 24px ${fonts.body}`;
+  ctx.fillText(config.footerText.trim() || "Dibuat dengan Bingkay AR", w / 2, h - 56, w - 110);
+  ctx.globalAlpha = 1;
 }

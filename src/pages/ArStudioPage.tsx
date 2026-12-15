@@ -39,8 +39,8 @@ function createDefaultDesign(presetKey: DemoKey = "interactive"): CardDesignConf
     frameStyle: "classic",
     fontStyle: "serif",
     ornamentScale: 1,
-    ornamentY: -0.23,
-    ornamentZ: 0.045,
+    ornamentY: 0,
+    ornamentZ: 0,
     revealLocked: true,
     photoDataUrl: "",
   };
@@ -74,7 +74,7 @@ export function ArStudioPage() {
   const [activeTab, setActiveTab] = useState<InspectorTab>("theme");
   const [opened, setOpened] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
-  const [backdrop, setBackdrop] = useState<StudioBackdrop>("grid");
+  const [backdrop, setBackdrop] = useState<StudioBackdrop>("dark");
   const [resetSignal, setResetSignal] = useState(0);
   const [drafts, setDrafts] = useState<SavedStudioDraft[]>(loadDrafts);
   const [notice, setNotice] = useState<string>("Tersimpan lokal");
@@ -494,7 +494,7 @@ export function ArStudioPage() {
                         type="button"
                         className="btn btn-link btn-sm p-0 text-decoration-none"
                         onClick={() =>
-                          setDesign((prev) => ({ ...prev, ornamentScale: 1, ornamentY: -0.23, ornamentZ: 0.045 }))
+                          setDesign((prev) => ({ ...prev, ornamentScale: 1, ornamentY: 0, ornamentZ: 0 }))
                         }
                       >
                         Reset Posisi
@@ -523,36 +523,36 @@ export function ArStudioPage() {
 
                     <div>
                       <div className="d-flex justify-content-between small mb-1">
-                        <span>Posisi Vertikal (Bawah ↔ Atas)</span>
+                        <span>Ketinggian Objek 3D</span>
                         <span className="font-mono-num text-secondary">
-                          {(design.ornamentY ?? -0.23).toFixed(2)}
+                          {(design.ornamentY ?? 0).toFixed(2)}
                         </span>
                       </div>
                       <input
                         type="range"
                         className="form-range"
-                        min={-0.34}
-                        max={-0.08}
+                        min={-0.25}
+                        max={0.35}
                         step={0.01}
-                        value={design.ornamentY ?? -0.23}
+                        value={design.ornamentY ?? 0}
                         onChange={(e) => setDesign((prev) => ({ ...prev, ornamentY: Number(e.target.value) }))}
                       />
                     </div>
 
                     <div>
                       <div className="d-flex justify-content-between small mb-1">
-                        <span>Jarak Melayang (Depan Kartu)</span>
+                        <span>Posisi Maju / Mundur</span>
                         <span className="font-mono-num text-secondary">
-                          {(design.ornamentZ ?? 0.045).toFixed(3)}
+                          {(design.ornamentZ ?? 0).toFixed(2)}
                         </span>
                       </div>
                       <input
                         type="range"
                         className="form-range"
-                        min={0.025}
-                        max={0.14}
-                        step={0.005}
-                        value={design.ornamentZ ?? 0.045}
+                        min={-0.3}
+                        max={0.3}
+                        step={0.01}
+                        value={design.ornamentZ ?? 0}
                         onChange={(e) => setDesign((prev) => ({ ...prev, ornamentZ: Number(e.target.value) }))}
                       />
                     </div>
