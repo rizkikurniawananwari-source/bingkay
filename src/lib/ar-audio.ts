@@ -2,6 +2,7 @@ import type { OrnamentKey } from "./card-ornament";
 
 class ArAudioEngine {
   private ctx: AudioContext | null = null;
+  private masterIn: AudioNode | null = null;
   private muted = false;
   private loopTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -11,6 +12,36 @@ class ArAudioEngine {
     if (!AudioCtx) return null;
     if (!this.ctx) {
       this.ctx = new AudioCtx();
+      // Warm master chain: gentle lowpass filter + soft dreamy echo/delay
+      const input = this.ctx.createGain();
+      input.gain.value = 0.9;
+
+      const lowpass = this.ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 2400;
+      lowpass.Q.value = 0.7;
+
+      const dry = this.ctx.createGain();
+      dry.gain.value = 0.85;
+
+      const delay = this.ctx.createDelay(1.0);
+      delay.delayTime.value = 0.22;
+      const feedback = this.ctx.createGain();
+      feedback.gain.value = 0.24;
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.3;
+
+      input.connect(lowpass);
+      lowpass.connect(dry);
+      dry.connect(this.ctx.destination);
+
+      lowpass.connect(delay);
+      delay.connect(feedback);
+      feedback.connect(delay);
+      delay.connect(wet);
+      wet.connect(this.ctx.destination);
+
+      this.masterIn = input;
     }
     if (this.ctx.state === "suspended") {
       void this.ctx.resume().catch(() => {});
@@ -53,7 +84,7 @@ class ArAudioEngine {
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterIn || ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.03);
   }
@@ -78,7 +109,7 @@ class ArAudioEngine {
 
     source.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterIn || ctx.destination);
     source.start();
   }
 

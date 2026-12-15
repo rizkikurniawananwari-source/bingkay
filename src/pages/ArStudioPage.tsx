@@ -1007,7 +1007,7 @@ export function ArStudioPage() {
           <div className="col-lg-8 col-xl-8 d-flex flex-column">
             <div
               className="bg-white border rounded-4 p-2 p-md-3 shadow-sm flex-grow-1 d-flex flex-column position-relative"
-              style={{ minHeight: 540 }}
+              style={{ minHeight: "min(780px, calc(100vh - 92px))" }}
             >
               {/* Viewport Top HUD */}
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">

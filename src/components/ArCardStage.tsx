@@ -406,6 +406,20 @@ export function ArCardStage({
               interaction.reveal(progress);
             }
             interaction.update?.(now, progress);
+
+            // 2-beat cinematic message panel reveal in live WebAR
+            const panel = messagePanelRef.current;
+            if (panel) {
+              const unlockedAlways = propsRef.current.design?.revealLocked === false;
+              const show = unlockedAlways || (interaction.started !== null && progress >= 0.42);
+              panel.visible = show;
+              if (show) {
+                const panelP = unlockedAlways && interaction.started === null ? 1 : Math.min(1, (progress - 0.42) / 0.58);
+                const ease = 1 - Math.pow(1 - Math.max(0, panelP), 3);
+                panel.scale.setScalar(Math.max(0.001, 0.45 * ease));
+                panel.position.y = 0.34 + 0.14 * ease + Math.sin(now * 1.8) * 0.01;
+              }
+            }
           }
           animatedRef.current.forEach(({ object, kind, phase, baseY = 0 }) => {
             if (kind === "spin") object.rotation.z = now * 1.25;

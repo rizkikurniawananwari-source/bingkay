@@ -412,6 +412,7 @@ export function Studio3dPreview({
     ro.observe(container);
 
     let rafId = 0;
+    let smoothLookY = 0.42;
     const tick = () => {
       rafId = requestAnimationFrame(tick);
       const now = performance.now() / 1000;
@@ -426,23 +427,32 @@ export function Studio3dPreview({
 
       group.rotation.x = rotRef.current.curX;
       group.rotation.y = rotRef.current.curY;
-      group.position.y = -0.08;
+      group.position.y = -0.06;
       camera.position.z = rotRef.current.zoom;
-      const lookY = messagePanelRef.current?.visible ? 0.62 : 0.42;
-      camera.lookAt(0, lookY, 0);
-
-      if (messagePanelRef.current?.visible) {
-        const started = interactionStartedRef.current;
-        const p = started !== null ? Math.min(1, (performance.now() - started) / 600) : 1;
-        const ease = 1 - Math.pow(1 - p, 3);
-        messagePanelRef.current.position.y = 1.02 + 0.28 * ease + Math.sin(now * 1.8) * 0.02;
-        messagePanelRef.current.scale.setScalar(Math.max(0.001, ease));
-      }
 
       const orn = ornamentRef.current;
+      const started = interactionStartedRef.current;
+      const durationMs = orn?.durationMs ?? 1900;
+      const progress = started !== null ? Math.min(1, (performance.now() - started) / durationMs) : 0;
+
+      // 2-beat cinematic reveal: let the 3D ritual shine first (0..0.42), then glide the message card up (0.42..1.0)
+      const unlockedAlways = designRef.current.revealLocked === false;
+      const panelReady = unlockedAlways || (openedRef.current && progress >= 0.42);
+      if (messagePanelRef.current) {
+        messagePanelRef.current.visible = panelReady;
+        if (panelReady) {
+          const panelP = unlockedAlways && !openedRef.current ? 1 : Math.min(1, (progress - 0.42) / 0.58);
+          const ease = 1 - Math.pow(1 - Math.max(0, panelP), 3);
+          messagePanelRef.current.position.y = 0.98 + 0.34 * ease + Math.sin(now * 1.8) * 0.02;
+          messagePanelRef.current.scale.setScalar(Math.max(0.001, ease));
+        }
+      }
+
+      const targetLookY = panelReady ? 0.64 : 0.42;
+      smoothLookY += (targetLookY - smoothLookY) * 0.08;
+      camera.lookAt(0, smoothLookY, 0);
+
       if (orn) {
-        const started = interactionStartedRef.current;
-        const progress = started !== null ? Math.min(1, (performance.now() - started) / orn.durationMs) : 0;
         if (started !== null) {
           orn.reveal(progress);
         }
@@ -496,7 +506,7 @@ export function Studio3dPreview({
       style={{
         width: "100%",
         height: "100%",
-        minHeight: 460,
+        minHeight: 620,
         borderRadius: 16,
         overflow: "hidden",
         background: bgStyle[backdrop],

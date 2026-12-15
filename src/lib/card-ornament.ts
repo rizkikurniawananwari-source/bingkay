@@ -29,67 +29,67 @@ const CARD_INTERACTIONS: Record<OrnamentKey, CardInteractionMeta> = {
     prompt: "Ketuk pita kado untuk membuka kejutan",
     actionLabel: "Buka kado",
     resetLabel: "Tutup kado",
-    durationMs: 850,
+    durationMs: 1850,
   },
   songs: {
     prompt: "Ketuk piringan hitam untuk memutar lagu",
     actionLabel: "Putar lagu",
     resetLabel: "Jeda lagu",
-    durationMs: 800,
+    durationMs: 1800,
   },
   receipt: {
     prompt: "Ketuk struk untuk memindai & stempel",
     actionLabel: "Scan struk",
     resetLabel: "Scan ulang",
-    durationMs: 900,
+    durationMs: 1950,
   },
   memory: {
     prompt: "Ketuk peta untuk memulai perjalanan",
     actionLabel: "Mulai rute",
     resetLabel: "Ulangi rute",
-    durationMs: 1200,
+    durationMs: 2400,
   },
   sorry: {
     prompt: "Ketuk segel amplop untuk membuka surat",
     actionLabel: "Buka surat",
     resetLabel: "Tutup surat",
-    durationMs: 850,
+    durationMs: 1900,
   },
   birthday: {
     prompt: "Ketuk lilin pada kue untuk meniup",
     actionLabel: "Padamkan lilin",
     resetLabel: "Nyalakan lagi",
-    durationMs: 950,
+    durationMs: 2100,
   },
   graduation: {
     prompt: "Ketuk topi toga untuk melempar ke udara",
     actionLabel: "Lempar toga",
     resetLabel: "Pasang lagi",
-    durationMs: 1000,
+    durationMs: 2000,
   },
   festive: {
     prompt: "Ketuk buket untuk memekarkan bunga",
     actionLabel: "Mekarkan bunga",
     resetLabel: "Kuncupkan lagi",
-    durationMs: 950,
+    durationMs: 2100,
   },
   heart: {
     prompt: "Ketuk hati 3D untuk menyalakan kilau cinta",
     actionLabel: "Kirim cinta",
     resetLabel: "Ulangi efek",
-    durationMs: 850,
+    durationMs: 1750,
   },
   trophy: {
     prompt: "Ketuk piala emas untuk merayakan pencapaian",
     actionLabel: "Rayakan juara",
     resetLabel: "Turunkan piala",
-    durationMs: 950,
+    durationMs: 1900,
   },
   rocket: {
     prompt: "Ketuk roket 3D untuk meluncur ke bintang",
     actionLabel: "Luncurkan roket",
     resetLabel: "Kembali mendarat",
-    durationMs: 1050,
+    durationMs: 2100,
   },
 };
 
@@ -862,7 +862,7 @@ export function buildCardOrnament(
     }
   };
 
-  attachBlenderGlbIfAvailable(key, group, (animator) => {
+  attachBlenderGlbIfAvailable(T, key, group, (animator) => {
     glbAnimator = animator;
     animator.reveal(lastProgress);
   });
