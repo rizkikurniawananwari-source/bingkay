@@ -18,6 +18,7 @@ export function CustomerDashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Editor state
   const [editingOrderId, setEditingOrderId] = useState<number | null>(null);
@@ -121,22 +122,41 @@ export function CustomerDashboardPage() {
         <header className="topbar px-3 px-md-4 py-3">
           <div className="d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2 min-w-0">
-              <Link to="/" className="btn btn-outline-clean btn-sm d-lg-none">Home</Link>
+              <button
+                type="button"
+                className="btn btn-outline-clean btn-sm d-lg-none px-2"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                aria-expanded={mobileNavOpen}
+              >
+                Menu
+              </button>
               <div className="text-truncate">
                 <span className="meta-line d-none d-sm-inline">Bingkay AR / </span>
                 <span className="fw-semibold">{tabTitle}</span>
               </div>
             </div>
-            <div className="d-flex gap-2">
-              <div className="d-lg-none btn-group btn-group-sm">
-                <button type="button" className={`btn ${tab === "orders" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("orders")}>Kartu</button>
-                <button type="button" className={`btn ${tab === "editor" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("editor")}>Edit</button>
-                <button type="button" className={`btn ${tab === "billing" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("billing")}>Tagihan</button>
-              </div>
-              <Link to="/" className="btn btn-accent btn-sm">Pesan Kartu</Link>
-            </div>
+            <Link to="/" className="btn btn-accent btn-sm flex-shrink-0">Pesan Kartu</Link>
           </div>
+
+          {mobileNavOpen && (
+            <div className="d-lg-none mt-3 pt-3 border-top d-flex flex-column gap-2">
+              <Link to="/" className="sidebar-link" onClick={() => setMobileNavOpen(false)}>Kembali ke Landing Page</Link>
+              <Link to="/admin" className="sidebar-link" onClick={() => setMobileNavOpen(false)}>Buka Panel Admin</Link>
+            </div>
+          )}
         </header>
+
+        <div className="mobile-tab-strip d-lg-none">
+          <button type="button" className={`btn btn-sm ${tab === "orders" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("orders")}>
+            Kartu Saya ({stats?.total_orders ?? orders.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "editor" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("editor")}>
+            Edit Ucapan
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "billing" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("billing")}>
+            Riwayat Mayar
+          </button>
+        </div>
 
         <main className="p-3 p-md-4 flex-grow-1">
           <div className="row g-3 mb-4">

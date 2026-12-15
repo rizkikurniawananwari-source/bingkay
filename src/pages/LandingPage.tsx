@@ -19,6 +19,7 @@ export function LandingPage() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // AR Simulator state
   const initialDemo = (searchParams.get("demo") as DemoKey) || "interactive";
@@ -127,9 +128,35 @@ export function LandingPage() {
             </nav>
 
             <div className="d-flex align-items-center gap-2">
-              <a href="#katalog" className="btn btn-accent">Pilih Kartu Kado</a>
+              <a href="#katalog" className="btn btn-accent d-none d-sm-inline-flex">Pilih Kartu Kado</a>
+              <button
+                type="button"
+                className="btn btn-outline-clean d-lg-none px-3 py-2 menu-toggle"
+                aria-expanded={mobileMenuOpen}
+                aria-label="Buka menu navigasi"
+                onClick={() => setMobileMenuOpen((v) => !v)}
+              >
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                  <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+                <span>Menu</span>
+              </button>
             </div>
           </div>
+
+          {mobileMenuOpen && (
+            <div className="d-lg-none mt-3 pt-3 border-top">
+              <div className="d-flex flex-column gap-2">
+                <a href="#katalog" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Katalog</a>
+                <a href="./studio.html" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio Editor</a>
+                <a href="#simulasi-ar" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Coba Demo</a>
+                <a href="#ar-mobil" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>AR Mobil</a>
+                <Link to="/customer" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Pelanggan</Link>
+                <Link to="/admin" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Admin</Link>
+                <a href="#katalog" className="btn btn-accent mt-2" onClick={() => setMobileMenuOpen(false)}>Pilih Kartu Kado</a>
+              </div>
+            </div>
+          )}
         </div>
       </header>
 
@@ -178,12 +205,11 @@ export function LandingPage() {
                 <p className="meta-line mb-1">KATALOG KARTU UCAPAN AR</p>
                 <h2 className="font-display section-title mb-0">Pilih Format Ucapan &amp; Kado</h2>
               </div>
-              <div className="d-flex flex-wrap align-items-center gap-2">
+              <div className="col-12 col-md-auto" style={{ minWidth: 240 }}>
                 <input
                   type="search"
                   id="catalogSearchInput"
-                  className="form-control"
-                  style={{ maxWidth: 260 }}
+                  className="form-control w-100"
                   placeholder="Cari momen atau tema..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -411,7 +437,7 @@ export function LandingPage() {
       {/* MODAL CHECKOUT MAYAR (TERHUBUNG KE API DATABASE) */}
       {checkoutOpen && (
         <div className="modal d-block" style={{ background: "rgba(15,23,42,.55)" }} role="dialog" aria-modal="true">
-          <div className="modal-dialog modal-dialog-centered modal-lg">
+          <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
             <div className="modal-content border-0 shadow">
               <div className="modal-header border-bottom">
                 <h2 className="h5 fw-bold mb-0">Buat Kartu &amp; Bayar via Mayar</h2>

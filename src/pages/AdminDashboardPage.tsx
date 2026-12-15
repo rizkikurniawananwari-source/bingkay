@@ -19,6 +19,7 @@ export function AdminDashboardPage() {
   const [search, setSearch] = useState("");
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [settingsFeedback, setSettingsFeedback] = useState("Tersinkronisasi dengan database");
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   // Add catalog modal
   const [modalOpen, setModalOpen] = useState(false);
@@ -117,24 +118,43 @@ export function AdminDashboardPage() {
         <header className="topbar px-3 px-md-4 py-3">
           <div className="d-flex align-items-center justify-content-between gap-2">
             <div className="d-flex align-items-center gap-2 min-w-0">
-              <Link to="/" className="btn btn-outline-clean btn-sm d-lg-none">Home</Link>
+              <button
+                type="button"
+                className="btn btn-outline-clean btn-sm d-lg-none px-2"
+                onClick={() => setMobileNavOpen((v) => !v)}
+                aria-expanded={mobileNavOpen}
+              >
+                Menu
+              </button>
               <div className="text-truncate">
                 <span className="meta-line d-none d-sm-inline">Bingkay AR Admin / </span>
                 <span className="fw-semibold">{tabTitle}</span>
               </div>
             </div>
-            <div className="d-flex gap-2">
-              <div className="d-lg-none btn-group btn-group-sm">
-                <button type="button" className={`btn ${tab === "overview" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("overview")}>Pesanan</button>
-                <button type="button" className={`btn ${tab === "catalog" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("catalog")}>Katalog</button>
-                <button type="button" className={`btn ${tab === "mayar-settings" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("mayar-settings")}>Mayar</button>
-              </div>
-              <button type="button" className="btn btn-accent btn-sm" onClick={() => setModalOpen(true)}>
-                + Desain
-              </button>
-            </div>
+            <button type="button" className="btn btn-accent btn-sm flex-shrink-0" onClick={() => setModalOpen(true)}>
+              + Desain
+            </button>
           </div>
+
+          {mobileNavOpen && (
+            <div className="d-lg-none mt-3 pt-3 border-top d-flex flex-column gap-2">
+              <Link to="/" className="sidebar-link" onClick={() => setMobileNavOpen(false)}>Lihat Landing Page</Link>
+              <Link to="/customer" className="sidebar-link" onClick={() => setMobileNavOpen(false)}>Lihat Panel Pelanggan</Link>
+            </div>
+          )}
         </header>
+
+        <div className="mobile-tab-strip d-lg-none">
+          <button type="button" className={`btn btn-sm ${tab === "overview" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("overview")}>
+            Pesanan ({stats?.total_orders ?? orders.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "catalog" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("catalog")}>
+            Katalog ({stats?.catalog_count ?? catalog.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "mayar-settings" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("mayar-settings")}>
+            Pengaturan Mayar
+          </button>
+        </div>
 
         <main className="p-3 p-md-4 flex-grow-1">
           <div className="row g-3 mb-4">
