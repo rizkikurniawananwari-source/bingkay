@@ -171,7 +171,7 @@ export function LandingPage() {
                   Kado terasa lebih hidup dengan kartu ucapan AR.
                 </h1>
                 <p className="text-secondary fs-5 hero-description mb-4">
-                  Pilih desain dari katalog, isi ucapan personal, dan bagikan tautan `/c/:slug` atau QR
+                  Pilih desain dari katalog, isi ucapan personal, dan bagikan tautan kartu atau QR
                   ke penerima—langsung terbuka sebagai kartu 3D AR di browser HP.
                 </p>
                 <div className="d-flex flex-wrap gap-2 hero-actions mb-4">

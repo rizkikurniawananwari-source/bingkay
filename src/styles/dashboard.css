@@ -98,6 +98,15 @@
 }
 
 html,
-body {
+body,
+#root {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.site-header,
+main,
+section {
+  max-width: 100%;
   overflow-x: clip;
 }
