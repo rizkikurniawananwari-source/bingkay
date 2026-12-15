@@ -43,6 +43,7 @@ export function ArCardStage({
   const preset = getPreset(presetKey);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cardGroupRef = useRef<any>(null);
+  const messagePanelRef = useRef<any>(null);
   const cardTextureRef = useRef<any>(null);
   const animatedRef = useRef<Array<{ object: any; kind: string; phase: number; baseY?: number }>>([]);
   const interactionRef = useRef<{
@@ -76,6 +77,7 @@ export function ArCardStage({
     const canvas = tex.image as HTMLCanvasElement;
     const cur = getPreset(propsRef.current.presetKey);
     const concealed = interactionRef.current !== null && interactionRef.current.started === null;
+    if (messagePanelRef.current) messagePanelRef.current.visible = !concealed;
     renderCardCanvas(
       canvas,
       {
@@ -143,6 +145,10 @@ export function ArCardStage({
       new THREE.PlaneGeometry(0.72, 0.96),
       new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
     );
+    cardMesh.scale.setScalar(.45);
+    cardMesh.position.set(0,.46,-.12);
+    cardMesh.visible = false;
+    messagePanelRef.current = cardMesh;
     group.add(cardMesh);
 
     const cur = getPreset(propsRef.current.presetKey);
@@ -151,10 +157,10 @@ export function ArCardStage({
       animatedRef.current.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: object.position.y });
     });
     const scaleMul = propsRef.current.design?.ornamentScale ?? 1;
-    ornament.group.scale.setScalar(0.14 * scaleMul);
+    ornament.group.scale.setScalar(0.28 * scaleMul);
     ornament.group.position.set(
       0,
-      propsRef.current.design?.ornamentY ?? -0.23,
+      propsRef.current.design?.ornamentY ?? -0.10,
       propsRef.current.design?.ornamentZ ?? 0.045
     );
     group.add(ornament.group);

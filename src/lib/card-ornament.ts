@@ -132,7 +132,7 @@ export function buildCardOrnament(
 ): BuiltCardOrnament {
   const group = new T.Group();
   group.position.set(0, -0.23, 0.045);
-  group.scale.setScalar(0.14);
+  group.scale.setScalar(0.21);
 
   const ink = 0x304450;
   const cream = 0xfff2ce;
@@ -142,7 +142,8 @@ export function buildCardOrnament(
   const meta = getCardInteractionMeta(key);
 
   function mesh(shape: any, color: number, x: number, y: number, z: number, parent: any = group) {
-    const item = new T.Mesh(shape, new T.MeshBasicMaterial({ color, side: T.DoubleSide }));
+    if (!shape.getAttribute("normal")) shape.computeVertexNormals();
+    const item = new T.Mesh(shape, new T.MeshStandardMaterial({ color, side: T.DoubleSide, roughness: 0.48, metalness: color === gold ? 0.65 : 0.08 }));
     item.position.set(x, y, z);
     parent.add(item);
     return item;
@@ -212,12 +213,12 @@ export function buildCardOrnament(
 
   switch (key) {
     case "interactive": {
-      box(1.22, 0.7, 0.55, teal, 0, -0.21);
+      box(1.22, 0.7, 0.55, 0xfff1d6, 0, -0.21);
       box(0.18, 0.71, 0.57, gold, 0, -0.21);
 
       const cover = new T.Group();
       group.add(cover);
-      box(1.33, 0.2, 0.62, 0x55aea0, -0.12, 0.45, 0, cover);
+      box(1.33, 0.2, 0.62, 0xfff1d6, -0.12, 0.45, 0, cover);
       for (const sign of [-1, 1]) {
         stroke(
           [
@@ -281,6 +282,14 @@ export function buildCardOrnament(
       mesh(new T.CylinderGeometry(0.075, 0.085, 0.06, 18), gold, 0, 0, 0, tonearmPivot).rotation.x = Math.PI / 2;
       box(0.032, 0.56, 0.032, gold, 0, -0.28, 0.02, tonearmPivot);
       box(0.09, 0.13, 0.05, coral, 0, -0.56, 0.03, tonearmPivot);
+
+      const platter = new T.Group();
+      const platterParts = group.children.filter((child: any) => child !== polaroid);
+      platter.add(...platterParts);
+      platter.position.set(-.30,-.23,.12);
+      platter.rotation.x = -.95;
+      platter.scale.setScalar(.9);
+      group.add(platter);
 
       // Floating musical notes
       const notesGroup = new T.Group();
@@ -808,6 +817,162 @@ export function buildCardOrnament(
     }
   }
 
+  addThemeStage(T, group, key, gold, teal);
+  if (key === "festive") {
+    const bloom = new T.Group();
+    bloom.position.set(0,.45,.35);
+    group.add(bloom);
+    const petals: any[] = [];
+    for (let i=0;i<10;i++) {
+      const pivot = new T.Group();
+      pivot.rotation.z = i*Math.PI/5;
+      bloom.add(pivot);
+      const petal = new T.Mesh(new T.SphereGeometry(1,18,12),
+        new T.MeshStandardMaterial({color:0xffedc2,roughness:.35,metalness:.15}));
+      petal.position.y = .22;
+      petal.scale.set(.13,.32,.055);
+      pivot.add(petal);
+      petals.push(pivot);
+    }
+    const previousReveal = reveal;
+    reveal = progress => {
+      previousReveal(progress);
+      petals.forEach(petal => { petal.rotation.x = 1.25*(1-easeOutCubic(progress)); });
+      bloom.scale.setScalar(.5 + .5*easeOutCubic(progress));
+    };
+  }
   reveal(0);
   return { group, reveal, update, durationMs: meta.durationMs };
+}
+
+function addThemeStage(T: any, group: any, key: OrnamentKey, gold: number, teal: number) {
+  const stage = new T.Group();
+  group.add(stage);
+  const accent = ["interactive", "memory", "sorry"].includes(key) ? teal : gold;
+  function add(geometry: any, color: number, x: number, y: number, z: number, metalness = 0.08) {
+    const item = new T.Mesh(geometry, new T.MeshStandardMaterial({
+      color, roughness: 0.43, metalness, side: T.DoubleSide
+    }));
+    item.position.set(x, y, z);
+    stage.add(item);
+    return item;
+  }
+  function block(w: number, h: number, d: number, color: number, x: number, y: number, z: number) {
+    return add(new T.BoxGeometry(w,h,d),color,x,y,z);
+  }
+  function ring(radius: number, x: number, y: number, z: number) {
+    const item = add(new T.TorusGeometry(radius,.018,8,64),accent,x,y,z,.6);
+    item.material.emissive.setHex(accent);
+    item.material.emissiveIntensity = .65;
+    return item;
+  }
+  const fill = new T.HemisphereLight(0xfff2db,0x596b86,2.4);
+  stage.add(fill);
+  const keyLight = new T.DirectionalLight(0xffe5c1,3);
+  keyLight.position.set(-2,3,4);
+  stage.add(keyLight);
+  const rimLight = new T.DirectionalLight(0xbcece8,1.8);
+  rimLight.position.set(2,1,-1);
+  stage.add(rimLight);
+  add(new T.CylinderGeometry(1.12,1.18,.10,56),0xede0cd,0,-.78,0);
+  ring(1.13,0,-.72,0).rotation.x = Math.PI/2;
+
+  if (key === "interactive") {
+    block(.95,.035,.43,0x174b43,0,.13,0);
+    const glow = ring(.45,0,.20,0);
+    glow.rotation.x = Math.PI/2;
+    for(let i=0;i<7;i++) {
+      const beam = add(new T.CylinderGeometry(.007,.025,.42,6),gold,(i-3)*.13,.40,.14);
+      beam.material.transparent = true;
+      beam.material.opacity = .4;
+      beam.material.emissive.setHex(gold);
+    }
+  }
+  if (key === "songs") {
+    block(1.56,.20,.72,0xbd8587,0,-.55,-.08);
+    block(1.48,.14,.65,0xeab6ac,0,-.41,-.08);
+    const lid = block(1.56,.85,.12,0xbd8587,0,.22,-.37);
+    lid.rotation.x = -.12;
+    block(1.36,.67,.04,0x81515c,0,.22,-.28);
+    for(const x of [-.48,.48]) {
+      block(.28,.10,.025,0x67564c,x,-.54,.30);
+      for(let i=0;i<5;i++) block(.015,.07,.015,0xcaa987,x-.09+i*.045,-.54,.32);
+    }
+    block(.22,.08,.05,gold,0,-.54,.32);
+  }
+  if (key === "receipt") {
+    const canvas = document.createElement("canvas");
+    canvas.width=512; canvas.height=768;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle="#fff2ce"; ctx.fillRect(0,0,512,768);
+    ctx.fillStyle="#304450"; ctx.textAlign="center";
+    ctx.font="italic bold 42px Georgia"; ctx.fillText("Couple Receipt",256,80);
+    ctx.font="26px Georgia";
+    ["Kesabaran","Pengertian","Dukungan","Cinta"].forEach((line,i)=>{
+      ctx.textAlign="left"; ctx.fillText(line,45,205+i*78);
+      ctx.textAlign="right"; ctx.fillText("?",465,205+i*78);
+    });
+    ctx.fillRect(40,520,432,2);
+    ctx.textAlign="left";ctx.fillText("Total",45,585);
+    ctx.textAlign="right";ctx.font="italic 32px Georgia";ctx.fillText("Priceless",465,585);
+    for(let i=0;i<58;i++)ctx.fillRect(55+i*7,640,i%3===0?4:2,65);
+    const texture = new T.CanvasTexture(canvas);
+    texture.colorSpace=T.SRGBColorSpace;
+    const print = new T.Mesh(new T.PlaneGeometry(.91,1.24),new T.MeshBasicMaterial({map:texture}));
+    print.position.set(0,0,.078);
+    // Keep the print attached to the paper during its scan animation.
+    const paper = group.children.find((child:any)=>child.type==="Group" && child.children.length>20);
+    (paper || stage).add(print);
+    const curl=add(new T.CylinderGeometry(.11,.11,.95,24,1,true),0xfff2ce,0,.65,-.02);
+    curl.rotation.z=Math.PI/2;
+  }
+  if (key === "memory") {
+    for(let i=0;i<6;i++) {
+      const hill = add(new T.ConeGeometry(.19+(i%2)*.08,.28,5),i%2?0x6b9e66:0x92b17a,-.72+i*.28,.32,-.10);
+      hill.rotation.x = .25;
+    }
+    for(const x of [-.58,.46]) {
+      const trunk=add(new T.CylinderGeometry(.018,.026,.20,8),0x896b45,x,-.31,.10);
+      const crown=add(new T.ConeGeometry(.10,.25,9),0x3f805b,x,trunk.position.y+.16,.10);
+      crown.rotation.z=.08;
+    }
+    for(const x of [-.65,.60]) {
+      for(let i=0;i<3;i++) {
+        const cloud=add(new T.SphereGeometry(.09,12,8),0xfffaf0,x+i*.08,.70+Math.sin(i)*.035,-.06);
+        cloud.scale.y=.65;
+      }
+    }
+  }
+  if (key === "sorry" || key === "festive") {
+    for(const sign of [-1,1]) {
+      for(let i=0;i<5;i++) {
+        const leaf=add(new T.SphereGeometry(1,12,8),key==="festive"?0x7e9851:0xa4ac72,sign*(.63+i*.07),-.45+i*.16,.10);
+        leaf.scale.set(.16,.055,.035);
+        leaf.rotation.z=sign*.5;
+      }
+    }
+  }
+  if (key === "birthday") {
+    for(const x of [-.85,.85]) {
+      const balloon=add(new T.SphereGeometry(.21,20,16),x<0?0xc6b5da:gold,x,.49,-.09,.4);
+      balloon.scale.y=1.24;
+      add(new T.CylinderGeometry(.005,.005,.70,5),0xdac9ac,x,-.08,-.09);
+    }
+    for(let i=0;i<10;i++) {
+      const a=i*Math.PI/5;
+      add(new T.SphereGeometry(.045,10,8),0xb94a56,Math.cos(a)*.38,.22,Math.sin(a)*.21);
+    }
+    add(new T.CylinderGeometry(.77,.77,.035,48),0xfff5de,0,-.49,0);
+  }
+  if (key === "graduation") {
+    for(let i=0;i<3;i++) {
+      block(.77,.11,.40,[0x384954,0xc08c65,0x596c73][i],-.27,-.64+i*.12,-.10);
+      block(.60,.06,.35,0xfff1cc,-.23,-.64+i*.12,-.08);
+    }
+    for(const sign of [-1,1])for(let i=0;i<7;i++) {
+      const angle=-.8+i*.26;
+      const leaf=add(new T.SphereGeometry(1,12,8),gold,sign*(.70+Math.sin(angle)*.20),-.38+i*.13,.05,.6);
+      leaf.scale.set(.055,.11,.025);leaf.rotation.z=sign*-.6;
+    }
+  }
 }
