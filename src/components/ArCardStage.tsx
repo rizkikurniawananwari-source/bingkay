@@ -1,4 +1,5 @@
-import { buildCardOrnament } from "../lib/card-ornament";
+import { buildCardOrnament, getCardInteractionMeta } from "../lib/card-ornament";
+import { renderCardCanvas, type CardDesignConfig } from "../lib/card-texture";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { waitForArEngine, arErrorMessage } from "../lib/ar-runtime";
@@ -24,6 +25,7 @@ interface ArCardStageProps {
   recipient: string;
   message: string;
   footerText?: string;
+  design?: Partial<CardDesignConfig>;
   previewActive?: boolean;
   onSessionChange?: (running: boolean) => void;
 }
@@ -34,6 +36,7 @@ export function ArCardStage({
   recipient,
   message,
   footerText = "bingkay.ar",
+  design,
   previewActive = true,
   onSessionChange,
 }: ArCardStageProps) {
@@ -42,10 +45,16 @@ export function ArCardStage({
   const cardGroupRef = useRef<any>(null);
   const cardTextureRef = useRef<any>(null);
   const animatedRef = useRef<Array<{ object: any; kind: string; phase: number; baseY?: number }>>([]);
-  const interactionRef = useRef<{ group: any; reveal: (progress: number) => void; started: number | null } | null>(null);
-  const [opened,setOpened] = useState(false);
-  const [ready,setReady] = useState(false);
-  const actionLabel = preset.key === "interactive" ? "Buka kado" : preset.key === "sorry" ? "Buka surat" : preset.key === "birthday" ? "Padamkan lilin" : null;
+  const interactionRef = useRef<{
+    group: any;
+    reveal: (progress: number) => void;
+    update?: (now: number, progress: number) => void;
+    durationMs: number;
+    started: number | null;
+  } | null>(null);
+  const [opened, setOpened] = useState(false);
+  const [ready, setReady] = useState(false);
+  const interactionMeta = getCardInteractionMeta(design?.ornamentKey || preset.key);
   const alignedRef = useRef(false);
 
   const [xrRunning, setXrRunning] = useState(false);
@@ -56,55 +65,28 @@ export function ArCardStage({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [statusError, setStatusError] = useState(false);
 
-  const propsRef = useRef({ presetKey, recipient, message, footerText });
-  propsRef.current = { presetKey, recipient, message, footerText };
+  const propsRef = useRef({ presetKey, recipient, message, footerText, design });
+  propsRef.current = { presetKey, recipient, message, footerText, design };
+  const photoImgRef = useRef<HTMLImageElement | null>(null);
 
   const drawCardTexture = () => {
     const THREE = window.THREE;
     const tex = cardTextureRef.current;
     if (!THREE || !tex) return;
     const canvas = tex.image as HTMLCanvasElement;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const w = canvas.width;
-    const h = canvas.height;
     const cur = getPreset(propsRef.current.presetKey);
-
-    ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = cur.theme.paper;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = cur.theme.ink;
-    ctx.lineWidth = 12;
-    ctx.strokeRect(22, 22, w - 44, h - 44);
-    ctx.fillStyle = cur.theme.ink;
-    ctx.textAlign = "center";
-    ctx.font = "600 32px Arial";
-    ctx.fillText(cur.tag.toUpperCase(), w / 2, 105, w - 100);
-    ctx.fillStyle = "#14211f";
-    ctx.font = "bold 64px Georgia";
-    ctx.fillText("Untuk " + (propsRef.current.recipient.trim() || "Sahabat Spesial"), w / 2, 235, w - 100);
-    ctx.fillStyle = "#475569";
-    ctx.font = "34px Arial";
-    const concealed = interactionRef.current?.started === null;
-    const prompt = cur.key === "birthday" ? "Ketuk lilin pada kue" : cur.key === "sorry" ? "Ketuk segel amplop" : "Ketuk pita kado";
-    const words = (concealed ? prompt : propsRef.current.message.trim() || cur.defaultMessage).split(/\s+/);
-    let line = "";
-    let y = 325;
-    for (const word of words) {
-      const test = line ? `${line} ${word}` : word;
-      if (ctx.measureText(test).width > w - 130 && line) {
-        ctx.fillText(line, w / 2, y, w - 130);
-        line = word;
-        y += 48;
-        if (y > h - 170) break;
-      } else {
-        line = test;
-      }
-    }
-    if (line && y < h - 140) ctx.fillText(line, w / 2, y, w - 130);
-    ctx.fillStyle = cur.theme.ink;
-    ctx.font = "500 25px Arial";
-    ctx.fillText("Dibuat dengan Bingkay AR", w / 2, h - 65);
+    const concealed = interactionRef.current !== null && interactionRef.current.started === null;
+    renderCardCanvas(
+      canvas,
+      {
+        presetKey: cur.key,
+        recipient: propsRef.current.recipient,
+        message: propsRef.current.message,
+        footerText: propsRef.current.footerText || "Dibuat dengan Bingkay AR",
+        ...propsRef.current.design,
+      },
+      { concealed, photoImage: photoImgRef.current }
+    );
     tex.needsUpdate = true;
   };
 
@@ -164,11 +146,25 @@ export function ArCardStage({
     group.add(cardMesh);
 
     const cur = getPreset(propsRef.current.presetKey);
-    const ornament = buildCardOrnament(THREE, cur.key, (object, kind) => {
+    const activeOrnamentKey = propsRef.current.design?.ornamentKey || cur.key;
+    const ornament = buildCardOrnament(THREE, activeOrnamentKey, (object, kind) => {
       animatedRef.current.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: object.position.y });
     });
+    const scaleMul = propsRef.current.design?.ornamentScale ?? 1;
+    ornament.group.scale.setScalar(0.14 * scaleMul);
+    ornament.group.position.set(
+      0,
+      propsRef.current.design?.ornamentY ?? -0.23,
+      propsRef.current.design?.ornamentZ ?? 0.045
+    );
     group.add(ornament.group);
-    interactionRef.current = ornament.reveal ? {group: ornament.group, reveal: ornament.reveal, started: null} : null;
+    interactionRef.current = {
+      group: ornament.group,
+      reveal: ornament.reveal,
+      update: ornament.update,
+      durationMs: ornament.durationMs,
+      started: null,
+    };
     drawCardTexture();
     setReady(true);
 
@@ -264,16 +260,22 @@ export function ArCardStage({
       canvas.id = "camerafeed";
       canvas.className = "bingkay-ar-camera";
       canvas.setAttribute("aria-label", "Tampilan kamera AR Bingkay AR");
-      canvas.addEventListener("click", event => {
+      canvas.addEventListener("click", (event) => {
         const interaction = interactionRef.current;
-        if (!interaction || interaction.started !== null) return;
+        const target = cardGroupRef.current ?? interaction?.group;
+        if (!interaction || !target) return;
         const camera = window.XR8.Threejs.xrScene()?.camera;
         if (!camera) return;
         const bounds = canvas.getBoundingClientRect();
         const ray = new window.THREE.Raycaster();
-        ray.setFromCamera({x: 2*(event.clientX-bounds.left)/bounds.width-1,
-          y: 1-2*(event.clientY-bounds.top)/bounds.height},camera);
-        if (ray.intersectObject(interaction.group,true).length) activateOrnament();
+        ray.setFromCamera(
+          {
+            x: (2 * (event.clientX - bounds.left)) / bounds.width - 1,
+            y: 1 - (2 * (event.clientY - bounds.top)) / bounds.height,
+          },
+          camera
+        );
+        if (ray.intersectObject(target, true).length) activateOrnament();
       });
       canvas.addEventListener("webglcontextlost", (event) => {
         event.preventDefault();
@@ -336,8 +338,15 @@ export function ArCardStage({
             }
           }
           const interaction = interactionRef.current;
-          if (interaction && interaction.started !== null) {
-            interaction.reveal(Math.min(1,(performance.now()-interaction.started)/800));
+          if (interaction) {
+            const progress =
+              interaction.started !== null
+                ? Math.min(1, (performance.now() - interaction.started) / interaction.durationMs)
+                : 0;
+            if (interaction.started !== null) {
+              interaction.reveal(progress);
+            }
+            interaction.update?.(now, progress);
           }
           animatedRef.current.forEach(({ object, kind, phase, baseY = 0 }) => {
             if (kind === "spin") object.rotation.z = now * 1.25;
@@ -372,9 +381,26 @@ export function ArCardStage({
   useImperativeHandle(ref, () => ({ start: startXr, stop: stopXr }));
 
   useEffect(() => {
+    const photoUrl = design?.photoDataUrl;
+    if (!photoUrl) {
+      photoImgRef.current = null;
+      drawCardTexture();
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      photoImgRef.current = img;
+      drawCardTexture();
+    };
+    img.src = photoUrl;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [design?.photoDataUrl]);
+
+  useEffect(() => {
     drawCardTexture();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipient, message, presetKey]);
+  }, [recipient, message, presetKey, footerText, design]);
 
   useEffect(() => {
     return () => stopXr();
@@ -385,7 +411,6 @@ export function ArCardStage({
     const interaction = interactionRef.current;
     if (!interaction) return;
     if (interaction.started !== null) {
-      if (propsRef.current.presetKey !== "birthday") return;
       interaction.started = null;
       interaction.reveal(0);
       setOpened(false);
@@ -427,10 +452,21 @@ export function ArCardStage({
         </div>
       )}
 
-      {xrRunning && ready && actionLabel && (!opened || preset.key === "birthday") && (
-        <button className="btn btn-accent" type="button" onClick={activateOrnament}
-          style={{position:"absolute", bottom:"calc(74px + env(safe-area-inset-bottom))", left:"50%", transform:"translateX(-50%)", pointerEvents:"auto"}}>
-          {opened ? "Nyalakan lagi" : actionLabel}
+      {xrRunning && ready && (
+        <button
+          className="btn btn-accent"
+          type="button"
+          onClick={activateOrnament}
+          style={{
+            position: "absolute",
+            bottom: "calc(74px + env(safe-area-inset-bottom))",
+            left: "50%",
+            transform: "translateX(-50%)",
+            pointerEvents: "auto",
+            boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)",
+          }}
+        >
+          {opened ? interactionMeta.resetLabel : interactionMeta.actionLabel}
         </button>
       )}
       {xrRunning && (

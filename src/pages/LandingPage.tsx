@@ -119,7 +119,7 @@ export function LandingPage() {
 
             <nav className="d-none d-lg-flex align-items-center gap-4" aria-label="Navigasi utama">
               <a href="#katalog" className="nav-link-clean">Katalog</a>
-              <a href="./studio.html" className="nav-link-clean">Studio Editor</a>
+              <Link to="/studio" className="nav-link-clean">Studio AR</Link>
               <a href="#simulasi-ar" className="nav-link-clean">Coba Demo</a>
               <a href="#ar-mobil" className="nav-link-clean">AR Mobil</a>
               <Link to="/customer" className="nav-link-clean">Panel Pelanggan</Link>
@@ -147,7 +147,7 @@ export function LandingPage() {
             <div className="d-lg-none mt-3 pt-3 border-top">
               <div className="d-flex flex-column gap-2">
                 <a href="#katalog" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Katalog</a>
-                <a href="./studio.html" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio Editor</a>
+                <Link to="/studio" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio AR</Link>
                 <a href="#simulasi-ar" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Coba Demo</a>
                 <a href="#ar-mobil" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>AR Mobil</a>
                 <Link to="/customer" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Pelanggan</Link>
