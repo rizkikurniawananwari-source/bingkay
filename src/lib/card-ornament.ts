@@ -37,18 +37,30 @@ export function buildCardOrnament(T: any, key: DemoKey, animate: (mesh: any, kin
     }
     oval(.09,.09,.08,gold,x,y,.22);
   }
+  let reveal: ((progress: number) => void) | undefined;
   switch(key) {
     case "interactive": {
       box(1.22,.7,.55,teal,0,-.21);
       box(.18,.71,.57,gold,0,-.21);
       const lid=box(1.33,.20,.62,0x55aea0,-.12,.45);
-      lid.rotation.z=.13;
+      const cover = new T.Group();
+      group.add(cover);
+      cover.add(lid);
       for(const sign of [-1,1]) {
-        stroke([[0,.57,.14],[sign*.33,.82,.14],[sign*.46,.67,.14],[0,.57,.14]],.045,gold);
+        cover.add(stroke([[0,.57,.14],[sign*.33,.82,.14],[sign*.46,.67,.14],[0,.57,.14]],.045,gold));
       }
+      const confetti = new T.Group();
+      group.add(confetti);
+      reveal = progress => {
+        cover.position.set(.12 - .35*progress,-.20 + .62*progress,.05);
+        cover.rotation.z = .38*progress;
+        confetti.visible = progress > .15;
+        confetti.scale.setScalar(progress);
+      };
       for(let i=0;i<8;i++) {
         const a=i*2.4;
         const piece=box(.08,.14,.035,[gold,coral,teal][i%3],Math.cos(a)*.94,.26+Math.sin(a)*.44,.24);
+        confetti.add(piece);
         animate(piece,"confetti");
       }
       break;
@@ -96,10 +108,21 @@ export function buildCardOrnament(T: any, key: DemoKey, animate: (mesh: any, kin
     }
     case "sorry": {
       box(1.23,.65,.10,0xc67c77,0,-.15);
-      box(.98,.8,.045,cream,0,.15,.07);
-      for(let i=0;i<3;i++) box(.62-i*.10,.028,.02,ink,0,.4-i*.12,.10);
+      const letter = new T.Group();
+      group.add(letter);
+      letter.add(box(.98,.8,.045,cream,0,.15,.07));
+      for(let i=0;i<3;i++) letter.add(box(.62-i*.10,.028,.02,ink,0,.4-i*.12,.10));
       box(1.24,.54,.055,0xe9a29a,0,-.22,.14);
       stroke([[-.60,.04,.18],[0,-.27,.18],[.60,.04,.18]],.017,0xb56265);
+      const flap = mesh(new T.BufferGeometry().setAttribute("position",new T.Float32BufferAttribute(
+        [-.62,0,0, .62,0,0, 0,-.34,.015],3)),0xd98482,0,.055,.20);
+      const seal = oval(.095,.095,.035,0xa7474e,0,-.20,.235);
+      reveal = progress => {
+        flap.rotation.x = -progress*Math.PI*.88;
+        seal.visible = progress < .10;
+        letter.scale.y = .55 + .45*progress;
+        letter.position.y = -.27 + .65*progress;
+      };
       for(let i=0;i<4;i++) animate(oval(.065,.11,.035,coral,i%2?.82:-.8,i*.21-.28,.18),"float");
       break;
     }
@@ -109,10 +132,21 @@ export function buildCardOrnament(T: any, key: DemoKey, animate: (mesh: any, kin
         mesh(new T.CylinderGeometry(r,r,.30,40),i?coral:0xd29870,0,y,0);
         mesh(new T.CylinderGeometry(r+.014,r+.014,.09,40),cream,0,y+.12,0);
       }
+      const flames = new T.Group();
+      group.add(flames);
       for(const x of [-.24,0,.24]) {
         box(.055,.25,.055,teal,x,.31,.02);
-        animate(oval(.047,.095,.05,gold,x,.51,.02),"float");
+        const flame = oval(.047,.095,.05,gold,x,.51,.02);
+        flames.add(flame);
+        animate(flame,"float");
       }
+      const smoke = oval(.08,.09,.06,0xcecbc5,0,.56,.04);
+      reveal = progress => {
+        flames.visible = progress < .08;
+        smoke.visible = progress > .08 && progress < .96;
+        smoke.position.y = .56 + progress*.45;
+        smoke.scale.setScalar(.09*(1-progress));
+      };
       group.rotation.x=.16;
       break;
     }
@@ -141,5 +175,6 @@ export function buildCardOrnament(T: any, key: DemoKey, animate: (mesh: any, kin
       break;
     }
   }
-  return group;
+  reveal?.(0);
+  return { group, reveal };
 }

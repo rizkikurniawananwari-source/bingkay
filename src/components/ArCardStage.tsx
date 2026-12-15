@@ -42,6 +42,10 @@ export function ArCardStage({
   const cardGroupRef = useRef<any>(null);
   const cardTextureRef = useRef<any>(null);
   const animatedRef = useRef<Array<{ object: any; kind: string; phase: number; baseY?: number }>>([]);
+  const interactionRef = useRef<{ group: any; reveal: (progress: number) => void; started: number | null } | null>(null);
+  const [opened,setOpened] = useState(false);
+  const [ready,setReady] = useState(false);
+  const actionLabel = preset.key === "interactive" ? "Buka kado" : preset.key === "sorry" ? "Buka surat" : preset.key === "birthday" ? "Padamkan lilin" : null;
   const alignedRef = useRef(false);
 
   const [xrRunning, setXrRunning] = useState(false);
@@ -81,7 +85,9 @@ export function ArCardStage({
     ctx.fillText("Untuk " + (propsRef.current.recipient.trim() || "Sahabat Spesial"), w / 2, 235, w - 100);
     ctx.fillStyle = "#475569";
     ctx.font = "34px Arial";
-    const words = (propsRef.current.message.trim() || cur.defaultMessage).split(/\s+/);
+    const concealed = interactionRef.current?.started === null;
+    const prompt = cur.key === "birthday" ? "Ketuk lilin pada kue" : cur.key === "sorry" ? "Ketuk segel amplop" : "Ketuk pita kado";
+    const words = (concealed ? prompt : propsRef.current.message.trim() || cur.defaultMessage).split(/\s+/);
     let line = "";
     let y = 325;
     for (const word of words) {
@@ -150,7 +156,6 @@ export function ArCardStage({
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
     cardTextureRef.current = tex;
-    drawCardTexture();
 
     const cardMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(0.72, 0.96),
@@ -159,9 +164,13 @@ export function ArCardStage({
     group.add(cardMesh);
 
     const cur = getPreset(propsRef.current.presetKey);
-    group.add(buildCardOrnament(THREE, cur.key, (object, kind) => {
+    const ornament = buildCardOrnament(THREE, cur.key, (object, kind) => {
       animatedRef.current.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: object.position.y });
-    }));
+    });
+    group.add(ornament.group);
+    interactionRef.current = ornament.reveal ? {group: ornament.group, reveal: ornament.reveal, started: null} : null;
+    drawCardTexture();
+    setReady(true);
 
     positionCardInFrontOfCamera(camera);
     scene.add(group);
@@ -173,6 +182,9 @@ export function ArCardStage({
   };
 
   const releaseEngine = () => {
+    interactionRef.current = null;
+    setOpened(false);
+    setReady(false);
     disposeWorldCard();
     try { window.XR8?.stop?.(); } catch {}
     try { window.XR8?.clearCameraPipelineModules?.(); } catch {}
@@ -252,7 +264,17 @@ export function ArCardStage({
       canvas.id = "camerafeed";
       canvas.className = "bingkay-ar-camera";
       canvas.setAttribute("aria-label", "Tampilan kamera AR Bingkay AR");
-      canvas.addEventListener("click", recenterCard);
+      canvas.addEventListener("click", event => {
+        const interaction = interactionRef.current;
+        if (!interaction || interaction.started !== null) return;
+        const camera = window.XR8.Threejs.xrScene()?.camera;
+        if (!camera) return;
+        const bounds = canvas.getBoundingClientRect();
+        const ray = new window.THREE.Raycaster();
+        ray.setFromCamera({x: 2*(event.clientX-bounds.left)/bounds.width-1,
+          y: 1-2*(event.clientY-bounds.top)/bounds.height},camera);
+        if (ray.intersectObject(interaction.group,true).length) activateOrnament();
+      });
       canvas.addEventListener("webglcontextlost", (event) => {
         event.preventDefault();
         failSession(session, new Error("Tampilan 3D terputus. Coba mulai AR kembali."));
@@ -313,6 +335,10 @@ export function ArCardStage({
               alignedRef.current = true;
             }
           }
+          const interaction = interactionRef.current;
+          if (interaction && interaction.started !== null) {
+            interaction.reveal(Math.min(1,(performance.now()-interaction.started)/800));
+          }
           animatedRef.current.forEach(({ object, kind, phase, baseY = 0 }) => {
             if (kind === "spin") object.rotation.z = now * 1.25;
             if (kind === "scan") object.position.y = baseY + Math.sin(now * 2.4) * .075;
@@ -355,6 +381,21 @@ export function ArCardStage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const activateOrnament = () => {
+    const interaction = interactionRef.current;
+    if (!interaction) return;
+    if (interaction.started !== null) {
+      if (propsRef.current.presetKey !== "birthday") return;
+      interaction.started = null;
+      interaction.reveal(0);
+      setOpened(false);
+    } else {
+      interaction.started = performance.now();
+      setOpened(true);
+    }
+    drawCardTexture();
+  };
+
   const recenterCard = () => {
     const { camera } = window.XR8?.Threejs?.xrScene?.() || {};
     if (camera) {
@@ -386,6 +427,12 @@ export function ArCardStage({
         </div>
       )}
 
+      {xrRunning && ready && actionLabel && (!opened || preset.key === "birthday") && (
+        <button className="btn btn-accent" type="button" onClick={activateOrnament}
+          style={{position:"absolute", bottom:"calc(74px + env(safe-area-inset-bottom))", left:"50%", transform:"translateX(-50%)", pointerEvents:"auto"}}>
+          {opened ? "Nyalakan lagi" : actionLabel}
+        </button>
+      )}
       {xrRunning && (
         <div
           style={{
