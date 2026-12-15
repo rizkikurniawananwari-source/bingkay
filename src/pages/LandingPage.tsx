@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArCardStage } from "../components/ArCardStage";
+import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
 import { AR_PRESETS, getPreset } from "../lib/presets";
 import type { CatalogItem, DemoKey, OrderItem } from "../types";
@@ -29,8 +29,7 @@ export function LandingPage() {
   const [demoRecipient, setDemoRecipient] = useState("Dinda");
   const [demoMessage, setDemoMessage] = useState(getPreset(initialDemo).defaultMessage);
   const [arRunning, setArRunning] = useState(false);
-  const [startSignal, setStartSignal] = useState(0);
-  const [stopSignal, setStopSignal] = useState(0);
+  const arStageRef = useRef<ArCardStageHandle>(null);
 
   // Checkout modal state
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -381,7 +380,7 @@ export function LandingPage() {
                     type="button"
                     className="btn btn-accent"
                     disabled={arRunning}
-                    onClick={() => setStartSignal((s) => s + 1)}
+                    onClick={() => void arStageRef.current?.start()}
                   >
                     {arRunning ? "AR Aktif" : "Mulai AR"}
                   </button>
@@ -389,7 +388,7 @@ export function LandingPage() {
                     type="button"
                     className="btn btn-outline-clean"
                     disabled={!arRunning}
-                    onClick={() => setStopSignal((s) => s + 1)}
+                    onClick={() => arStageRef.current?.stop()}
                   >
                     Hentikan AR
                   </button>
@@ -408,12 +407,11 @@ export function LandingPage() {
 
               <div className="col-lg-7">
                 <ArCardStage
+                  ref={arStageRef}
                   presetKey={demoKey}
                   recipient={demoRecipient}
                   message={demoMessage}
                   footerText="bingkay.ar/demo"
-                  externalStartSignal={startSignal}
-                  externalStopSignal={stopSignal}
                   onSessionChange={setArRunning}
                 />
               </div>

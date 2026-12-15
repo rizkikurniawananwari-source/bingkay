@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArCardStage } from "../components/ArCardStage";
+import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { api } from "../lib/api";
 import type { OrderItem } from "../types";
 
@@ -9,7 +9,8 @@ export function CardViewerPage() {
   const [card, setCard] = useState<OrderItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [startSignal, setStartSignal] = useState(0);
+  const arStageRef = useRef<ArCardStageHandle>(null);
+  const [arRunning, setArRunning] = useState(false);
 
   useEffect(() => {
     document.body.className = "";
@@ -56,7 +57,8 @@ export function CardViewerPage() {
                 <button
                   type="button"
                   className="btn btn-accent w-100 py-2"
-                  onClick={() => setStartSignal((s) => s + 1)}
+                  disabled={arRunning}
+                  onClick={() => void arStageRef.current?.start()}
                 >
                   Buka Kartu dalam Kamera AR
                 </button>
@@ -64,11 +66,12 @@ export function CardViewerPage() {
             </div>
             <div className="col-lg-7">
               <ArCardStage
+                ref={arStageRef}
                 presetKey={card.demo_key}
                 recipient={card.recipient}
                 message={card.message}
                 footerText={`bingkay.ar/c/${card.slug}`}
-                externalStartSignal={startSignal}
+                onSessionChange={setArRunning}
               />
             </div>
           </div>

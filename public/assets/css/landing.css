@@ -720,7 +720,7 @@
       }
 
       /* XR8 can move its canvas to body; do not rely on an .ar-stage ancestor. */
-      body.ar-fullscreen-lock > canvas.bingkay-ar-camera {
+      body.ar-fullscreen-lock > #camerafeed.bingkay-ar-camera {
         display: block;
         position: fixed;
         inset: 0;

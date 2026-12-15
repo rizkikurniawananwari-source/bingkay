@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { buildCardOrnament } from "../lib/card-ornament";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { waitForArEngine, arErrorMessage } from "../lib/ar-runtime";
 import { getPreset } from "../lib/presets";
@@ -12,26 +13,29 @@ declare global {
   }
 }
 
+export interface ArCardStageHandle {
+  start: () => Promise<void>;
+  stop: () => void;
+}
+
 interface ArCardStageProps {
+  ref?: Ref<ArCardStageHandle>;
   presetKey: string;
   recipient: string;
   message: string;
   footerText?: string;
   previewActive?: boolean;
   onSessionChange?: (running: boolean) => void;
-  externalStartSignal?: number;
-  externalStopSignal?: number;
 }
 
 export function ArCardStage({
+  ref,
   presetKey,
   recipient,
   message,
   footerText = "bingkay.ar",
   previewActive = true,
   onSessionChange,
-  externalStartSignal = 0,
-  externalStopSignal = 0,
 }: ArCardStageProps) {
   const preset = getPreset(presetKey);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -125,71 +129,6 @@ export function ArCardStage({
     animatedRef.current = [];
   };
 
-  const buildPresetEffect = (THREE: any, key: string) => {
-    const group = new THREE.Group();
-    const material = (color: number, options: Record<string, unknown> = {}) =>
-      new THREE.MeshBasicMaterial({ color, ...options });
-    const add = (geometry: any, mat: any, x: number, y: number, z: number) => {
-      const mesh = new THREE.Mesh(geometry, mat);
-      mesh.position.set(x, y, z);
-      group.add(mesh);
-      return mesh;
-    };
-    const floating = (color: number, x: number, y: number, z: number, size = 0.025, kind = "float") => {
-      const object = add(new THREE.SphereGeometry(size, 12, 10), material(color), x, y, z);
-      animatedRef.current.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: y });
-      return object;
-    };
-
-    if (key === "interactive") {
-      const colors = [0xf97316, 0x14b8a6, 0x8b5cf6, 0xfacc15];
-      for (let i = 0; i < 18; i++) {
-        const piece = add(
-          new THREE.BoxGeometry(0.025, 0.012, 0.008),
-          material(colors[i % colors.length]),
-          (Math.random() - 0.5) * 0.9,
-          (Math.random() - 0.5) * 1.2,
-          0.14
-        );
-        piece.rotation.z = Math.random() * Math.PI;
-        animatedRef.current.push({ object: piece, kind: "confetti", phase: Math.random() * 6, baseY: piece.position.y });
-      }
-    } else if (key === "songs") {
-      const record = new THREE.Group();
-      record.position.set(0.48, 0.2, 0.09);
-      group.add(record);
-      const disk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.024, 48), material(0x171923));
-      disk.rotation.x = Math.PI / 2;
-      record.add(disk);
-      const label = new THREE.Mesh(new THREE.CircleGeometry(0.07, 36), material(0xc4b5fd));
-      label.position.z = 0.016;
-      record.add(label);
-      animatedRef.current.push({ object: record, kind: "spin", phase: 0 });
-    } else if (key === "birthday") {
-      [0xffedd5, 0xfecaca, 0xfde68a].forEach((color, i) =>
-        add(new THREE.CylinderGeometry(0.19 - i * 0.03, 0.19 - i * 0.03, 0.1, 28), material(color), 0.48, -0.46 + i * 0.1, 0.1 + i * 0.02)
-      );
-      for (let i = 0; i < 3; i++) {
-        add(new THREE.CylinderGeometry(0.008, 0.008, 0.12, 10), material(0xffffff), 0.39 + i * 0.09, -0.16, 0.13);
-        floating(0xfb923c, 0.39 + i * 0.09, -0.08, 0.13, 0.025, "pulse");
-      }
-    } else if (key === "graduation") {
-      const cap = new THREE.Group();
-      cap.position.set(0.46, 0.28, 0.12);
-      cap.rotation.z = -0.12;
-      group.add(cap);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.035), material(0x1e1b4b));
-      board.rotation.z = Math.PI / 4;
-      cap.add(board);
-      floating(0xfbbf24, 0.56, 0.02, 0.14, 0.028);
-    } else {
-      for (let i = 0; i < 10; i++) {
-        floating(getPreset(key).theme.glow, (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 1.1, 0.12);
-      }
-    }
-    return group;
-  };
-
   const createWorldCard = () => {
     const THREE = window.THREE;
     const { scene, camera, renderer } = window.XR8.Threejs.xrScene();
@@ -220,13 +159,9 @@ export function ArCardStage({
     group.add(cardMesh);
 
     const cur = getPreset(propsRef.current.presetKey);
-    const halo = new THREE.Mesh(
-      new THREE.TorusGeometry(0.49, 0.012, 16, 96),
-      new THREE.MeshBasicMaterial({ color: cur.theme.glow, transparent: true, opacity: 0.9, depthWrite: false })
-    );
-    halo.position.z = -0.04;
-    group.add(halo);
-    group.add(buildPresetEffect(THREE, cur.key));
+    group.add(buildCardOrnament(THREE, cur.key, (object, kind) => {
+      animatedRef.current.push({ object, kind, phase: Math.random() * Math.PI * 2, baseY: object.position.y });
+    }));
 
     positionCardInFrontOfCamera(camera);
     scene.add(group);
@@ -292,7 +227,7 @@ export function ArCardStage({
     const session = ++sessionRef.current;
     activeRef.current = true;
     setStatusError(false);
-    setStatusMsg("Menyiapkan engine AR?");
+    setStatusMsg("Menyiapkan engine AR...");
     setXrRunning(true);
     document.body.classList.add("ar-fullscreen-lock");
     onSessionChange?.(true);
@@ -303,7 +238,9 @@ export function ArCardStage({
       const orientation = window.DeviceOrientationEvent as typeof DeviceOrientationEvent & {
         requestPermission?: () => Promise<string>;
       };
-      const permission = orientation?.requestPermission?.();
+      const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const permission = isIos ? orientation?.requestPermission?.() : undefined;
       if (permission && await permission !== "granted") {
         throw { type: "permission", permission: "deviceorientation" };
       }
@@ -322,11 +259,12 @@ export function ArCardStage({
       });
       document.body.appendChild(canvas);
       canvasRef.current = canvas;
-      setStatusMsg("Meminta izin kamera dan menyiapkan AR?");
+      setStatusMsg("Meminta izin kamera dan menyiapkan AR...");
       startupTimerRef.current = setTimeout(() => {
         failSession(session, new Error("Kamera AR belum merespons. Periksa izin kamera dan sensor gerak, lalu coba lagi."));
       }, 45000);
       const XR8 = window.XR8;
+      let desktopSession = false;
       XR8.XrController.configure({ disableWorldTracking: false, enableWorldPoints: true, scale: "absolute" });
       XR8.clearCameraPipelineModules?.();
 
@@ -342,9 +280,10 @@ export function ArCardStage({
         name: "bingkay-world-card",
         onCameraStatusChange: ({ status }: { status: string }) => {
           if (session !== sessionRef.current || !activeRef.current) return;
+          if (status === "hasDesktop3D") desktopSession = true;
           if (status === "requesting") setStatusMsg("Izinkan akses kamera di browser…");
           else if (status === "hasStream") setStatusMsg("Kamera terhubung. Mengaktifkan pelacakan AR…");
-          else if (status === "hasVideo") setStatusMsg("Arahkan kamera ke sekitar untuk menyiapkan kartu?");
+          else if (status === "hasVideo") setStatusMsg("Arahkan kamera ke sekitar untuk menyiapkan kartu...");
           else if (status === "failed") {
             failSession(session, { type: "permission", permission: "camera" });
           }
@@ -362,7 +301,7 @@ export function ArCardStage({
           }
           createWorldCard();
           clearStartupTimer();
-          setStatusMsg(null);
+          setStatusMsg(desktopSession ? "Pratinjau 3D desktop. Buka di ponsel untuk AR kamera." : null);
         },
         onUpdate: () => {
           if (session !== sessionRef.current || !activeRef.current) return;
@@ -376,6 +315,9 @@ export function ArCardStage({
           }
           animatedRef.current.forEach(({ object, kind, phase, baseY = 0 }) => {
             if (kind === "spin") object.rotation.z = now * 1.25;
+            if (kind === "scan") object.position.y = baseY + Math.sin(now * 2.4) * .075;
+            if (kind === "travel") object.userData.route.getPointAt((1 - Math.cos(now * .9)) / 2, object.position);
+            if (kind === "sway") object.rotation.z = Math.sin(now * 1.7 + phase) * .14;
             if (kind === "float") object.position.y = baseY + Math.sin(now * 1.6 + phase) * 0.035;
             if (kind === "confetti") {
               object.position.y = baseY + Math.sin(now * 1.4 + phase) * 0.06;
@@ -401,15 +343,7 @@ export function ArCardStage({
     }
   };
 
-  useEffect(() => {
-    if (externalStartSignal > 0) startXr();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalStartSignal]);
-
-  useEffect(() => {
-    if (externalStopSignal > 0) stopXr();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [externalStopSignal]);
+  useImperativeHandle(ref, () => ({ start: startXr, stop: stopXr }));
 
   useEffect(() => {
     drawCardTexture();
@@ -490,36 +424,36 @@ export function ArCardStage({
 
   return (
     <>
-    <div className={`ar-stage ${previewActive && !xrRunning ? "is-ar-active" : ""}`}>
-      {!xrRunning && sessionUi}
-      {!xrRunning && (
-        <>
-          <div className="ar-hologram" aria-live="polite">
-            <div className="ar-float-object flex-column text-center">
-              <div className="fw-bold small" style={{ color: "var(--accent)" }}>
-                {preset.caption}
+      <div className={`ar-stage ${previewActive && !xrRunning ? "is-ar-active" : ""}`}>
+        {!xrRunning && sessionUi}
+        {!xrRunning && (
+          <>
+            <div className="ar-hologram" aria-live="polite">
+              <div className="ar-float-object flex-column text-center">
+                <div className="fw-bold small" style={{ color: "var(--accent)" }}>
+                  {preset.caption}
+                </div>
+                <div className="meta-line">{preset.sub}</div>
               </div>
-              <div className="meta-line">{preset.sub}</div>
             </div>
-          </div>
 
-          <div className="ar-card-surface">
-            <div className="meta-line mb-2">{preset.title}</div>
-            <h3 className="font-display h4 fw-bold mb-2">
-              Untuk {recipient.trim() || "Sahabat Spesial"}
-            </h3>
-            <p className="text-secondary small mb-3">{message.trim() || preset.defaultMessage}</p>
-            <div className="pt-3 border-top d-flex justify-content-between align-items-center meta-line">
-              <span>Scan QR atau klik link WA</span>
-              <span className="font-mono-num">{footerText}</span>
+            <div className="ar-card-surface">
+              <div className="meta-line mb-2">{preset.title}</div>
+              <h3 className="font-display h4 fw-bold mb-2">
+                Untuk {recipient.trim() || "Sahabat Spesial"}
+              </h3>
+              <p className="text-secondary small mb-3">{message.trim() || preset.defaultMessage}</p>
+              <div className="pt-3 border-top d-flex justify-content-between align-items-center meta-line">
+                <span>Scan QR atau klik link WA</span>
+                <span className="font-mono-num">{footerText}</span>
+              </div>
             </div>
-          </div>
-        </>
+          </>
+        )}
+      </div>
+      {xrRunning && createPortal(
+        <div className="bingkay-ar-overlay">{sessionUi}</div>, document.body
       )}
-    </div>
-    {xrRunning && createPortal(
-      <div className="bingkay-ar-overlay">{sessionUi}</div>, document.body
-    )}
     </>
   );
 }
