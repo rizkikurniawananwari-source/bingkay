@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
 import { arAudio } from "../lib/ar-audio";
 import type { DigitalGiftItem, GiftColorTheme, GiftTextTemplate } from "../lib/digital-gifts";
+import {
+  GiftStoryChapters,
+  type GalleryPhotoItem,
+  type StoryChapter,
+} from "./GiftStoryFlow";
 
 interface DigitalGiftPreviewPhoneProps {
   gift: DigitalGiftItem;
   recipient?: string;
   sender?: string;
   message?: string;
+  closingNote?: string;
+  galleryPhotos?: GalleryPhotoItem[];
   textTemplate?: GiftTextTemplate;
   colorTheme?: GiftColorTheme;
   themeBg?: string;
@@ -93,6 +100,8 @@ export function DigitalGiftPreviewPhone({
   recipient,
   sender,
   message,
+  closingNote,
+  galleryPhotos,
   textTemplate,
   colorTheme,
   themeBg,
@@ -113,6 +122,7 @@ export function DigitalGiftPreviewPhone({
   const mutedColor = isDark ? "#cbd5e1" : "#475569";
 
   const [step, setStep] = useState(0);
+  const [storyChapter, setStoryChapter] = useState<StoryChapter | null>(null);
   const [ujianResults, setUjianResults] = useState<boolean[]>([]);
   const [ujianFeedback, setUjianFeedback] = useState<{ correct: boolean; text: string } | null>(null);
   const [malasClicks, setMalasClicks] = useState(0);
@@ -126,6 +136,7 @@ export function DigitalGiftPreviewPhone({
 
   useEffect(() => {
     setStep(0);
+    setStoryChapter(null);
     setUjianResults([]);
     setUjianFeedback(null);
     setMalasClicks(0);
@@ -187,13 +198,40 @@ export function DigitalGiftPreviewPhone({
     { kicker: "💛 UDAH BERAPA KALI KENCAN?", big: "42× Kencan", sub: "Dari kopi dadakan sampai jalan sore yang nggak pernah membosankan.", btn: "Next →" },
     { kicker: "📸 UDAH BERAPA KALI PHOTOBOOTH?", big: "14× Photobooth", sub: "Semua strip fotonya masih aku simpan rapi sampai sekarang.", btn: "Next →" },
     { kicker: "OUR FIRST MEMORY TOGETHER", big: "Pertama Ketemu", sub: "Siapa sangka obrolan singkat hari itu jadi cerita sepanjang ini.", btn: "Next →" },
-    { kicker: "🎵 LAGU KITA", big: "100% Kamu", sub: note, btn: "Ulang dari awal" },
+    { kicker: "🎵 LAGU KITA", big: "100% Kamu", sub: note, btn: "Baca Surat & Galeri →" },
   ];
+
+  const resetAll = () => {
+    setStoryChapter(null);
+    setStep(0);
+    setUjianResults([]);
+    setUjianFeedback(null);
+    setPinEntry("");
+    setPrinted(false);
+    setPlayingSong(false);
+    arAudio.stopLoop();
+  };
 
   return (
     <div className="dg-phone-frame" style={{ background: bg, color: textColor }}>
       <div className="dg-phone-notch" aria-hidden="true" />
       <div className="dg-phone-screen">
+        {/* UNIFIED POST-OPEN FLOW: SURAT -> GALERI FOTO -> PESAN PENUTUP */}
+        {storyChapter !== null ? (
+          <GiftStoryChapters
+            chapter={storyChapter}
+            recipient={to}
+            sender={from}
+            letter={note}
+            closingNote={closingNote}
+            photos={galleryPhotos}
+            accent={accent}
+            compact
+            onNextChapter={(next) => setStoryChapter(next)}
+            onRestart={resetAll}
+          />
+        ) : (
+          <>
         {/* 1. UJIAN SAYANG (Exact 8-Question Abadikan Flow) */}
         {gift.slug === "ujian-sayang" && (
           <div className="dg-p-stack">
@@ -317,7 +355,7 @@ export function DigitalGiftPreviewPhone({
                 <div className="small text-secondary mb-3" style={{ fontSize: 11.5 }}>
                   Utang: <strong>{wrongCount}× {punishLabel}</strong> · Ditagih ke {to}
                 </div>
-                <button type="button" className="dg-p-btn" style={{ background: accent }} onClick={() => setStep(UJIAN_QUESTIONS.length + 2)}>
+                <button type="button" className="dg-p-btn" style={{ background: accent }} onClick={() => setStoryChapter("letter")}>
                   Baca surat dari {from} →
                 </button>
               </div>
@@ -411,11 +449,10 @@ export function DigitalGiftPreviewPhone({
             {step >= 2 && (
               <div className="dg-p-card">
                 <div className="dg-p-kicker" style={{ color: accent }}>HADIAH TERBUKA ✨</div>
-                <h4 className="dg-p-title my-1">Untuk {to} tersayang</h4>
-                <p className="dg-p-sub mb-2">{note}</p>
-                <div className="dg-p-sign">— {from}</div>
-                <button type="button" className="dg-p-btn-outline mt-3 w-100" onClick={() => { setStep(0); setPinEntry(""); }}>
-                  Putar ulang
+                <h4 className="dg-p-title my-1">Yeay, PIN benar!</h4>
+                <p className="dg-p-sub mb-3">Kado dari {from} sudah terbuka. Lanjut baca surat &amp; lihat galeri foto kenangan ya.</p>
+                <button type="button" className="dg-p-btn w-100" style={{ background: accent }} onClick={() => setStoryChapter("letter")}>
+                  Baca Surat &amp; Galeri →
                 </button>
               </div>
             )}
@@ -454,8 +491,8 @@ export function DigitalGiftPreviewPhone({
                 <h4 className="dg-p-title" style={{ color: textColor }}>Untuk {to} dari {from}</h4>
                 <p className="dg-p-sub" style={{ color: mutedColor }}>{tpl?.subheadline || "Yang ini nggak akan layu."}</p>
                 <div className="dg-p-navrow">
-                  <button type="button" className="dg-p-btn" style={{ background: accent }} onClick={() => setStep(2)}>
-                    Baca kartu
+                  <button type="button" className="dg-p-btn" style={{ background: accent }} onClick={() => setStoryChapter("letter")}>
+                    Baca Surat →
                   </button>
                   <button type="button" className="dg-p-btn-outline" onClick={() => setStep(0)}>
                     Putar ulang
@@ -516,9 +553,12 @@ export function DigitalGiftPreviewPhone({
                 type="button"
                 className="dg-p-btn"
                 style={{ background: accent }}
-                onClick={() => setStep((s) => (s + 1) % SCRAP_PAGES.length)}
+                onClick={() => {
+                  if (step === SCRAP_PAGES.length - 1) setStoryChapter("letter");
+                  else setStep((s) => s + 1);
+                }}
               >
-                {step === SCRAP_PAGES.length - 1 ? "Ke Lembar 1" : "Geser →"}
+                {step === SCRAP_PAGES.length - 1 ? "Baca Surat & Galeri →" : "Geser →"}
               </button>
             </div>
           </div>
@@ -567,7 +607,10 @@ export function DigitalGiftPreviewPhone({
                 <div className="text-center small text-muted mt-1" style={{ fontSize: 10 }}>
                   Thank you for being mine 💕
                 </div>
-                <button type="button" className="dg-p-btn-outline mt-2 w-100" onClick={() => setPrinted(false)}>
+                <button type="button" className="dg-p-btn mt-2 w-100" style={{ background: accent }} onClick={() => setStoryChapter("letter")}>
+                  Baca Surat &amp; Galeri →
+                </button>
+                <button type="button" className="dg-p-btn-outline mt-1 w-100" onClick={() => setPrinted(false)}>
                   Cetak ulang
                 </button>
               </div>
@@ -640,9 +683,14 @@ export function DigitalGiftPreviewPhone({
               type="button"
               className="dg-p-btn"
               style={{ background: accent }}
-              onClick={() => setStep((s) => (s + 1) % MEMORY_CARDS.length)}
+              onClick={() => {
+                if (step === MEMORY_CARDS.length - 1) setStoryChapter("letter");
+                else setStep((s) => s + 1);
+              }}
             >
-              Kartu berikutnya ({((step + 1) % MEMORY_CARDS.length) + 1}/7) →
+              {step === MEMORY_CARDS.length - 1
+                ? "Baca Surat & Galeri →"
+                : `Kartu berikutnya (${step + 2}/7) →`}
             </button>
           </div>
         )}
@@ -682,7 +730,10 @@ export function DigitalGiftPreviewPhone({
                 type="button"
                 className="dg-p-btn flex-grow-1"
                 style={{ background: accent, color: "#0f172a" }}
-                onClick={() => setStep((s) => (s + 1) % wrappedSlides.length)}
+                onClick={() => {
+                  if (step === wrappedSlides.length - 1) setStoryChapter("letter");
+                  else setStep((s) => s + 1);
+                }}
               >
                 {wrappedSlides[step].btn}
               </button>
@@ -737,9 +788,19 @@ export function DigitalGiftPreviewPhone({
                     Ganti Lagu
                   </button>
                 </div>
+                <button
+                  type="button"
+                  className="dg-p-btn mt-1 w-100"
+                  style={{ background: accent }}
+                  onClick={() => setStoryChapter("letter")}
+                >
+                  Baca Surat &amp; Galeri →
+                </button>
               </>
             )}
           </div>
+        )}
+          </>
         )}
       </div>
     </div>

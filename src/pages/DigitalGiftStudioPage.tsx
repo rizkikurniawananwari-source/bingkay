@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { DigitalGiftPreviewPhone } from "../components/DigitalGiftPreviewPhone";
+import { DEFAULT_GALLERY_PHOTOS, type GalleryPhotoItem } from "../components/GiftStoryFlow";
 import { api } from "../lib/api";
 import { getSessionUser } from "../lib/auth";
 import { DIGITAL_GIFTS, formatIdr, type DigitalGiftSlug } from "../lib/digital-gifts";
@@ -27,6 +28,10 @@ export function DigitalGiftStudioPage() {
   const [recipient, setRecipient] = useState(gift.defaultRecipient);
   const [sender, setSender] = useState(user?.name || gift.defaultSender);
   const [message, setMessage] = useState(gift.textTemplates[0]?.message || gift.defaultMessage);
+  const [closingNote, setClosingNote] = useState(
+    "Terima kasih sudah membuka kado ini sampai akhir. Semoga harimu selalu bahagia!"
+  );
+  const [galleryPhotos, setGalleryPhotos] = useState<GalleryPhotoItem[]>(DEFAULT_GALLERY_PHOTOS);
   const [punishment, setPunishment] = useState(gift.textTemplates[0]?.extraLabel || "traktir boba");
   const [pinCode, setPinCode] = useState(gift.textTemplates[0]?.extraLabel || "1402");
   const [flowerCount, setFlowerCount] = useState(8);
@@ -58,6 +63,33 @@ export function DigitalGiftStudioPage() {
     if (gift.slug === "ujian-sayang" && nextTpl.extraLabel) setPunishment(nextTpl.extraLabel);
     if (gift.slug === "interactive-gift" && nextTpl.extraLabel) setPinCode(nextTpl.extraLabel);
     setNotice(`Template "${nextTpl.name}" dipilih`);
+  };
+
+  const handleGalleryUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, 4);
+    if (files.length === 0) return;
+    files.forEach((file, idx) => {
+      if (file.size > 2.5 * 1024 * 1024) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          const url = reader.result;
+          setGalleryPhotos((prev) => {
+            const next = [...prev];
+            next[idx] = {
+              id: `up-${Date.now()}-${idx}`,
+              url,
+              caption: `Kenangan spesial #${idx + 1}`,
+              date: "Foto Kamu",
+            };
+            return next;
+          });
+          setNotice("Foto galeri ditambahkan ke pratinjau");
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = "";
   };
 
   const handleSaveDraft = () => {
@@ -269,16 +301,44 @@ export function DigitalGiftStudioPage() {
 
               {/* 5. Surat / Pesan Personal */}
               <div>
-                <label className="form-label small fw-semibold mb-1">Surat / Pesan Personal</label>
+                <label className="form-label small fw-semibold mb-1">Bab 2 · Isi Surat Personal</label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   required
                   maxLength={360}
                   className="form-control"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Tulis pesan spesialmu di sini…"
+                  placeholder="Tulis surat spesialmu di sini…"
                 />
+              </div>
+
+              {/* 5b. Galeri Foto & Pesan Penutup */}
+              <div className="row g-3">
+                <div className="col-sm-6">
+                  <label className="form-label small fw-semibold mb-1">Bab 3 · Upload Galeri Foto (maks. 4)</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="form-control form-control-sm"
+                    onChange={handleGalleryUpload}
+                  />
+                  <div className="form-text" style={{ fontSize: 11 }}>
+                    Tampil setelah penerima selesai membaca surat.
+                  </div>
+                </div>
+                <div className="col-sm-6">
+                  <label className="form-label small fw-semibold mb-1">Bab 4 · Pesan Penutup</label>
+                  <input
+                    type="text"
+                    maxLength={180}
+                    className="form-control form-control-sm"
+                    value={closingNote}
+                    onChange={(e) => setClosingNote(e.target.value)}
+                    placeholder="Pesan penutup hangat…"
+                  />
+                </div>
               </div>
 
               {/* 6. Musik & WA */}
@@ -342,6 +402,8 @@ export function DigitalGiftStudioPage() {
                 recipient={recipient}
                 sender={sender}
                 message={message}
+                closingNote={closingNote}
+                galleryPhotos={galleryPhotos}
                 textTemplate={activeTemplate}
                 colorTheme={activeTheme}
                 punishment={punishment}

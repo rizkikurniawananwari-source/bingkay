@@ -2,6 +2,7 @@ import { buildCardOrnament, getCardInteractionMeta } from "../lib/card-ornament"
 import { renderCardCanvas, type CardDesignConfig } from "../lib/card-texture";
 import { arAudio } from "../lib/ar-audio";
 import { startBlowListener, type BlowListenerHandle } from "../lib/blow-detector";
+import { GiftStoryChapters, type GalleryPhotoItem, type StoryChapter } from "./GiftStoryFlow";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { waitForArEngine, arErrorMessage } from "../lib/ar-runtime";
@@ -25,7 +26,10 @@ interface ArCardStageProps {
   ref?: Ref<ArCardStageHandle>;
   presetKey: string;
   recipient: string;
+  sender?: string;
   message: string;
+  closingNote?: string;
+  galleryPhotos?: GalleryPhotoItem[];
   footerText?: string;
   design?: Partial<CardDesignConfig>;
   previewActive?: boolean;
@@ -36,7 +40,10 @@ export function ArCardStage({
   ref,
   presetKey,
   recipient,
+  sender = "Pengirim Bingkay",
   message,
+  closingNote,
+  galleryPhotos,
   footerText = "bingkay.ar",
   design,
   previewActive = true,
@@ -63,6 +70,7 @@ export function ArCardStage({
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
   const [pinUnlocked, setPinUnlocked] = useState(false);
+  const [storyChapter, setStoryChapter] = useState<StoryChapter | null>(null);
   const blowHandleRef = useRef<BlowListenerHandle | null>(null);
   const activeOrnamentKey = design?.ornamentKey || preset.key;
   const interactionMeta = getCardInteractionMeta(activeOrnamentKey);
@@ -218,6 +226,7 @@ export function ArCardStage({
     setMicListening(false);
     setPinModalOpen(false);
     setPinUnlocked(false);
+    setStoryChapter(null);
     interactionRef.current = null;
     setOpened(false);
     setReady(false);
@@ -672,18 +681,51 @@ export function ArCardStage({
           )}
 
           {opened && (
-            <a
-              href={`https://wa.me/?text=${encodeURIComponent(
-                `Terima kasih banyak untuk kartu AR "${preset.title}"-nya! Keren banget!`
-              )}`}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-success btn-sm px-3 py-2"
-              style={{ pointerEvents: "auto", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)" }}
+            <button
+              type="button"
+              className="btn btn-light btn-sm px-3 py-2 fw-semibold rounded-pill"
+              style={{ pointerEvents: "auto", boxShadow: "0 8px 24px rgba(15, 23, 42, 0.28)", color: "#2563eb" }}
+              onClick={() => setStoryChapter("letter")}
             >
-              Balas WA
-            </a>
+              Baca Surat &amp; Galeri →
+            </button>
           )}
+        </div>
+      )}
+
+      {xrRunning && storyChapter !== null && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1110,
+            background: "rgba(15, 23, 42, 0.72)",
+            backdropFilter: "blur(6px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+            pointerEvents: "auto",
+          }}
+        >
+          <div className="bg-white rounded-4 p-3 shadow-lg w-100" style={{ maxWidth: 380 }}>
+            <GiftStoryChapters
+              chapter={storyChapter}
+              recipient={recipient.trim() || "Sahabat Spesial"}
+              sender={sender}
+              letter={message.trim() || preset.defaultMessage}
+              closingNote={closingNote}
+              photos={galleryPhotos}
+              accent="#2563eb"
+              compact
+              onNextChapter={(next) => setStoryChapter(next)}
+              onRestart={() => {
+                setStoryChapter(null);
+                if (interactionRef.current?.started !== null) activateOrnament();
+              }}
+              onClose={() => setStoryChapter(null)}
+            />
+          </div>
         </div>
       )}
 

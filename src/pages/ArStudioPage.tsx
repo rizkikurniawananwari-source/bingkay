@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
+import { GiftStoryChapters, type StoryChapter } from "../components/GiftStoryFlow";
 import { Studio3dPreview, type StudioBackdrop } from "../components/Studio3dPreview";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
 import { arAudio } from "../lib/ar-audio";
@@ -94,6 +95,7 @@ export function ArStudioPage() {
   const [pinAttempt, setPinAttempt] = useState("");
   const [pinError, setPinError] = useState("");
   const [pinUnlocked, setPinUnlocked] = useState(false);
+  const [storyChapter, setStoryChapter] = useState<StoryChapter | null>(null);
   const blowHandleRef = useRef<BlowListenerHandle | null>(null);
   const capture3dRef = useRef<(() => string | null) | null>(null);
 
@@ -415,6 +417,13 @@ export function ArStudioPage() {
             </button>
             <button type="button" className="btn btn-outline-clean btn-sm" onClick={handleExportPng}>
               Unduh PNG
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-clean btn-sm"
+              onClick={() => setStoryChapter("letter")}
+            >
+              Preview Surat &amp; Galeri
             </button>
             <button
               type="button"
@@ -1194,6 +1203,41 @@ export function ArStudioPage() {
                 Buka Kado
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* SURAT -> GALERI -> PENUTUP PREVIEW MODAL */}
+      {storyChapter !== null && (
+        <div
+          className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+          style={{ background: "rgba(15, 23, 42, 0.58)", zIndex: 1068, backdropFilter: "blur(4px)" }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pratinjau Alur Surat, Galeri dan Penutup"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setStoryChapter(null);
+          }}
+        >
+          <div className="bg-white rounded-4 shadow-lg p-4 w-100" style={{ maxWidth: 440 }}>
+            <GiftStoryChapters
+              chapter={storyChapter}
+              recipient={design.recipient.trim() || "Sahabat Spesial"}
+              sender="Pengirim Bingkay"
+              letter={design.message.trim() || preset.defaultMessage}
+              photos={
+                design.photoDataUrl
+                  ? [{ id: "studio-photo", url: design.photoDataUrl, caption: "Foto kenangan utama", date: "Foto Kamu" }]
+                  : undefined
+              }
+              accent="#2563eb"
+              onNextChapter={(next) => setStoryChapter(next)}
+              onRestart={() => {
+                setStoryChapter(null);
+                setOpened(false);
+              }}
+              onClose={() => setStoryChapter(null)}
+            />
           </div>
         </div>
       )}

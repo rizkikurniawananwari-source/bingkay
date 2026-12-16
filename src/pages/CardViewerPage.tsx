@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { DigitalGiftPreviewPhone } from "../components/DigitalGiftPreviewPhone";
+import { GiftStoryChapters, type StoryChapter } from "../components/GiftStoryFlow";
 import { api } from "../lib/api";
 import { DIGITAL_GIFTS } from "../lib/digital-gifts";
 import type { OrderItem } from "../types";
@@ -14,6 +15,7 @@ export function CardViewerPage() {
   const [error, setError] = useState<string | null>(null);
   const arStageRef = useRef<ArCardStageHandle>(null);
   const [arRunning, setArRunning] = useState(false);
+  const [arStoryChapter, setArStoryChapter] = useState<StoryChapter | null>(null);
 
   useEffect(() => {
     document.body.className = "";
@@ -134,25 +136,50 @@ export function CardViewerPage() {
                       <div>Audio: {card.music}</div>
                       <div>Dibuka: {card.views_count} kali · Status: {card.status === "active" ? "Aktif" : "Menunggu Pembayaran"}</div>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-accent w-100 py-2"
-                      disabled={arRunning}
-                      onClick={() => void arStageRef.current?.start()}
-                    >
-                      Buka Kartu dalam Kamera AR
-                    </button>
+                    <div className="d-grid gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-accent w-100 py-2"
+                        disabled={arRunning}
+                        onClick={() => void arStageRef.current?.start()}
+                      >
+                        1. Buka Kado 3D di Kamera AR
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-outline-clean w-100 py-2"
+                        onClick={() => setArStoryChapter("letter")}
+                      >
+                        2. Baca Surat → Galeri Foto → Penutup
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div className="col-lg-7">
-                  <ArCardStage
-                    ref={arStageRef}
-                    presetKey={card.demo_key}
-                    recipient={card.recipient}
-                    message={card.message}
-                    footerText={`bingkay.ar/c/${card.slug}`}
-                    onSessionChange={setArRunning}
-                  />
+                  {arStoryChapter !== null ? (
+                    <div className="panel-surface p-4">
+                      <GiftStoryChapters
+                        chapter={arStoryChapter}
+                        recipient={card.recipient}
+                        sender={card.buyer_name}
+                        letter={card.message}
+                        accent="#2563eb"
+                        onNextChapter={(next) => setArStoryChapter(next)}
+                        onRestart={() => setArStoryChapter(null)}
+                        onClose={() => setArStoryChapter(null)}
+                      />
+                    </div>
+                  ) : (
+                    <ArCardStage
+                      ref={arStageRef}
+                      presetKey={card.demo_key}
+                      recipient={card.recipient}
+                      sender={card.buyer_name}
+                      message={card.message}
+                      footerText={`bingkay.ar/c/${card.slug}`}
+                      onSessionChange={setArRunning}
+                    />
+                  )}
                 </div>
               </div>
             )}
