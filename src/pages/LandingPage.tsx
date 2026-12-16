@@ -120,6 +120,7 @@ export function LandingPage() {
             <nav className="d-none d-lg-flex align-items-center gap-4" aria-label="Navigasi utama">
               <a href="#katalog" className="nav-link-clean">Katalog</a>
               <Link to="/studio" className="nav-link-clean">Studio AR</Link>
+              <a href="./reveal-date/" className="nav-link-clean">Reveal Date</a>
               <a href="#simulasi-ar" className="nav-link-clean">Coba Demo</a>
               <a href="#ar-mobil" className="nav-link-clean">AR Mobil</a>
               <Link to="/customer" className="nav-link-clean">Panel Pelanggan</Link>
@@ -148,6 +149,7 @@ export function LandingPage() {
               <div className="d-flex flex-column gap-2">
                 <a href="#katalog" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Katalog</a>
                 <Link to="/studio" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio AR</Link>
+                <a href="./reveal-date/" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Reveal Date</a>
                 <a href="#simulasi-ar" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Coba Demo</a>
                 <a href="#ar-mobil" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>AR Mobil</a>
                 <Link to="/customer" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Pelanggan</Link>
@@ -299,6 +301,28 @@ export function LandingPage() {
                 ))}
               </div>
             )}
+          </div>
+        </section>
+
+        {/* LAYANAN REVEAL DATE (VIDEO SAVE THE DATE) */}
+        <section id="reveal-date" className="section-spaced">
+          <div className="container">
+            <div className="row align-items-center g-4">
+              <div className="col-lg-7">
+                <p className="meta-line mb-2">LAYANAN BARU · VIDEO SAVE THE DATE</p>
+                <h2 className="font-display section-title mb-3">Reveal Date — Video Save the Date 25 Tema</h2>
+                <p className="text-secondary mb-0">
+                  Buat video pengumuman tanggal spesial dengan 16 tema adat Nusantara dan 9 tema modern langsung
+                  dari browser. Lengkap dengan foto pasangan, 7 musik latar, dan ekspor MP4 HD 1080×1920 untuk
+                  Story, Reels, TikTok, dan Status WhatsApp.
+                </p>
+              </div>
+              <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
+                <a className="btn btn-accent btn-lg px-4" href="./reveal-date/">Lihat Layanan Reveal Date</a>
+                <a className="btn btn-outline-clean btn-lg px-4" href="./reveal-date/buat/">Buka Studio Video</a>
+              </div>
+            </div>
+            <p className="meta-line mt-3 mb-0">Berjalan 100% di browser HP atau laptop tanpa install aplikasi.</p>
           </div>
         </section>
 
