@@ -1,15 +1,15 @@
-/* Unified Abadikan-clean Dashboard Shell in Bingkay AR palette */
+/* Unified Abadikan-clean Dashboard Shell in Bingkay AR Blue Palette */
 .app-shell {
   min-height: 100vh;
   display: flex;
-  background-color: #fbf9f5;
-  color: #202d28;
+  background-color: #fbfcff;
+  color: #0f172a;
 }
 
 .sidebar {
   width: 236px;
-  background-color: #f3efe7;
-  border-right: 1px solid #e6e0d5;
+  background-color: #f5f8fc;
+  border-right: 1px solid #e2e8f0;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -21,7 +21,7 @@
   justify-content: space-between;
   padding: 0.58rem 0.85rem;
   border-radius: 10px;
-  color: #56655e;
+  color: #475569;
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
@@ -33,22 +33,22 @@
 }
 
 .sidebar-link:hover {
-  background-color: rgba(40, 107, 91, 0.08);
-  color: #202d28;
+  background-color: rgba(37, 99, 235, 0.08);
+  color: #0f172a;
 }
 
 .sidebar-link.active {
   background-color: #ffffff;
-  border-color: #e6e0d5;
-  color: #202d28;
+  border-color: #e2e8f0;
+  color: #2563eb;
   font-weight: 600;
 }
 
 .topbar {
-  background-color: rgba(251, 249, 245, 0.94);
+  background-color: rgba(251, 252, 255, 0.94);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid #e6e0d5;
+  border-bottom: 1px solid #e2e8f0;
   min-height: 58px;
   display: flex;
   flex-direction: column;
@@ -62,8 +62,8 @@
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   padding: 0.55rem 0.75rem;
-  background: #fbf9f5;
-  border-bottom: 1px solid #e6e0d5;
+  background: #fbfcff;
+  border-bottom: 1px solid #e2e8f0;
 }
 
 .mobile-tab-strip::-webkit-scrollbar {
@@ -78,21 +78,21 @@
 
 .panel-surface {
   background-color: #ffffff;
-  border: 1px solid #e6e0d5;
+  border: 1px solid #e2e8f0;
   border-radius: 15px;
   box-shadow: none;
 }
 
 .app-shell .table {
-  color: #202d28;
+  color: #0f172a;
 }
 
 .app-shell .table th {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #748078;
-  background-color: #fbf9f5;
-  border-bottom: 1px solid #e6e0d5;
+  color: #64748b;
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
   padding: 0.75rem 1rem;
   white-space: nowrap;
 }
@@ -100,27 +100,27 @@
 .app-shell .table td {
   padding: 0.85rem 1rem;
   vertical-align: middle;
-  border-bottom: 1px solid #f0ece3;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .app-shell .modal-content {
   border-radius: 20px;
-  border: 1px solid #e6e0d5;
+  border: 1px solid #e2e8f0;
   background-color: #ffffff;
 }
 
 .app-shell .modal-header,
 .app-shell .modal-footer {
-  border-color: #e6e0d5 !important;
+  border-color: #e2e8f0 !important;
 }
 
 .status-text-paid {
-  color: #286b5b;
+  color: #2563eb;
   font-weight: 600;
 }
 
 .status-text-pending {
-  color: #b45309;
+  color: #d97706;
   font-weight: 600;
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
+import { getSessionUser, logoutUser, updateProfile, type AuthUser } from "../lib/auth";
 import type { DashboardStats, OrderItem } from "../types";
 
-type CustomerTab = "orders" | "editor" | "billing";
+type CustomerTab = "orders" | "editor" | "billing" | "account";
 
 const MUSIC_OPTIONS = [
   "Akustik Hangat (Default)",
@@ -12,8 +13,17 @@ const MUSIC_OPTIONS = [
   "Tanpa Musik (Hanya Suara Pengirim)",
 ];
 
-export function CustomerDashboardPage() {
-  const [tab, setTab] = useState<CustomerTab>("orders");
+interface CustomerDashboardPageProps {
+  initialTab?: CustomerTab;
+}
+
+export function CustomerDashboardPage({ initialTab = "orders" }: CustomerDashboardPageProps) {
+  const navigate = useNavigate();
+  const [user, setUser] = useState<AuthUser | null>(() => getSessionUser());
+  const [tab, setTab] = useState<CustomerTab>(initialTab);
+  const [profileName, setProfileName] = useState(user?.name || "");
+  const [profileWa, setProfileWa] = useState(user?.whatsapp || "");
+  const [profileMsg, setProfileMsg] = useState("");
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [statusFilter, setStatusFilter] = useState("all");
@@ -88,8 +98,33 @@ export function CustomerDashboardPage() {
     }
   };
 
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
   const tabTitle =
-    tab === "orders" ? "Kartu Ucapan Saya" : tab === "editor" ? "Edit Ucapan Mandiri" : "Riwayat Tagihan Mayar";
+    tab === "orders"
+      ? "Proyek & Kartu Saya"
+      : tab === "editor"
+        ? "Edit Ucapan Mandiri"
+        : tab === "billing"
+          ? "Riwayat Tagihan Mayar"
+          : "Pengaturan Akun";
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = updateProfile({ name: profileName, whatsapp: profileWa });
+    if (updated) {
+      setUser(updated);
+      setProfileMsg("Profil akun berhasil diperbarui.");
+    }
+  };
+
+  const handleLogout = () => {
+    logoutUser();
+    setUser(null);
+    navigate("/masuk");
+  };
 
   return (
     <div className="app-shell">
@@ -111,12 +146,24 @@ export function CustomerDashboardPage() {
           <button type="button" className={`sidebar-link ${tab === "billing" ? "active" : ""}`} onClick={() => setTab("billing")}>
             <span>Riwayat Tagihan Mayar</span>
           </button>
+          <button type="button" className={`sidebar-link ${tab === "account" ? "active" : ""}`} onClick={() => setTab("account")}>
+            <span>Pengaturan Akun</span>
+          </button>
         </nav>
         <div className="pt-3 border-top d-flex flex-column gap-1">
-          <Link to="/digital-gifts" className="sidebar-link">Katalog Digital Gift</Link>
-          <Link to="/studio" className="sidebar-link">Studio AR 3D</Link>
-          <Link to="/" className="sidebar-link">Kembali ke Landing Page</Link>
-          <Link to="/admin" className="sidebar-link">Buka Panel Admin</Link>
+          <Link to="/dashboard/katalog" className="sidebar-link">Buat Gift Baru</Link>
+          <Link to="/dashboard/buat/ar/interactive" className="sidebar-link">Studio AR 3D</Link>
+          <a href="./reveal-date/buat/" className="sidebar-link">Reveal Date Video ↗</a>
+          <Link to="/" className="sidebar-link">Kembali ke Beranda</Link>
+          {user ? (
+            <button type="button" className="sidebar-link text-danger" onClick={handleLogout}>
+              <span>Keluar ({user.name.split(" ")[0]})</span>
+            </button>
+          ) : (
+            <Link to="/masuk?redirect=/dashboard" className="sidebar-link text-primary fw-semibold">
+              Masuk / Daftar
+            </Link>
+          )}
         </div>
       </aside>
 
@@ -157,6 +204,9 @@ export function CustomerDashboardPage() {
           </button>
           <button type="button" className={`btn btn-sm ${tab === "billing" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("billing")}>
             Riwayat Mayar
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "account" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("account")}>
+            Akun
           </button>
         </div>
 
@@ -240,16 +290,15 @@ export function CustomerDashboardPage() {
                               <button type="button" className="btn btn-outline-clean btn-sm" onClick={() => openEditor(order)}>
                                 Edit
                               </button>
-                              <button
-                                type="button"
-                                className="btn btn-outline-clean btn-sm"
-                                onClick={() => {
-                                  setQrOrder(order);
-                                  setCopyFeedback("Siap dibagikan ke WhatsApp atau ditempel di kotak kado.");
-                                }}
-                              >
-                                QR &amp; Share
-                              </button>
+                              {order.status === "pending" ? (
+                                <Link to={`/dashboard/checkout/${order.slug}`} className="btn btn-accent btn-sm">
+                                  Bayar Mayar
+                                </Link>
+                              ) : (
+                                <Link to={`/dashboard/proyek/${order.slug}/bagikan`} className="btn btn-accent btn-sm">
+                                  Bagikan &amp; QR
+                                </Link>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -397,6 +446,64 @@ export function CustomerDashboardPage() {
                   </tbody>
                 </table>
               </div>
+            </section>
+          )}
+          {tab === "account" && (
+            <section className="panel-surface p-4" style={{ maxWidth: 560 }}>
+              <h2 className="h6 fw-bold mb-1">Pengaturan Akun Customer</h2>
+              <p className="small text-secondary mb-3">
+                Kelola profil akun yang dipakai untuk menyimpan proyek &amp; invoice Mayar.
+              </p>
+              {!user ? (
+                <div className="p-3 rounded-3 border" style={{ background: "#f5f8fc" }}>
+                  <p className="small text-secondary mb-3">
+                    Kamu sedang mengakses dashboard sebagai tamu. Masuk atau daftar agar semua proyek tersimpan permanen.
+                  </p>
+                  <div className="d-flex gap-2">
+                    <Link to="/masuk?redirect=/dashboard/akun" className="btn btn-accent btn-sm">
+                      Masuk
+                    </Link>
+                    <Link to="/daftar?redirect=/dashboard/akun" className="btn btn-outline-clean btn-sm">
+                      Daftar Gratis
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSaveProfile} className="d-flex flex-column gap-3">
+                  <div>
+                    <label className="form-label small fw-semibold mb-1">Nama Lengkap</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                    />
+                  </div>
+                  <div>
+                    <label className="form-label small fw-semibold mb-1">Email</label>
+                    <input type="email" disabled className="form-control" value={user.email} />
+                  </div>
+                  <div>
+                    <label className="form-label small fw-semibold mb-1">Nomor WhatsApp</label>
+                    <input
+                      type="tel"
+                      className="form-control font-mono-num"
+                      value={profileWa}
+                      onChange={(e) => setProfileWa(e.target.value)}
+                    />
+                  </div>
+                  {profileMsg && <div className="small text-primary fw-semibold">{profileMsg}</div>}
+                  <div className="d-flex justify-content-between pt-2">
+                    <button type="button" className="btn btn-outline-danger btn-sm rounded-pill px-3" onClick={handleLogout}>
+                      Keluar Akun
+                    </button>
+                    <button type="submit" className="btn btn-accent btn-sm">
+                      Simpan Profil
+                    </button>
+                  </div>
+                </form>
+              )}
             </section>
           )}
         </main>

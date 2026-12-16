@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { Studio3dPreview, type StudioBackdrop } from "../components/Studio3dPreview";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
 import { arAudio } from "../lib/ar-audio";
+import { getSessionUser } from "../lib/auth";
 import { startBlowListener, type BlowListenerHandle } from "../lib/blow-detector";
 import { getCardInteractionMeta, ORNAMENT_CATALOG, type OrnamentKey } from "../lib/card-ornament";
 import {
@@ -72,7 +73,14 @@ function loadActiveDesign(): CardDesignConfig {
 }
 
 export function ArStudioPage() {
-  const [design, setDesign] = useState<CardDesignConfig>(loadActiveDesign);
+  const navigate = useNavigate();
+  const { preset: routePreset } = useParams<{ preset?: string }>();
+  const [design, setDesign] = useState<CardDesignConfig>(() => {
+    if (routePreset && routePreset in AR_PRESETS) {
+      return createDefaultDesign(routePreset as DemoKey);
+    }
+    return loadActiveDesign();
+  });
   const [activeTab, setActiveTab] = useState<InspectorTab>("theme");
   const [opened, setOpened] = useState(false);
   const [autoRotate, setAutoRotate] = useState(false);
@@ -327,7 +335,11 @@ export function ArStudioPage() {
   };
 
   const handlePublishCard = async () => {
-    setPublishOpen(true);
+    const user = getSessionUser();
+    if (!user) {
+      navigate(`/masuk?redirect=${encodeURIComponent(`/dashboard/buat/ar/${preset.key}`)}`);
+      return;
+    }
     setPublishing(true);
     setPublishError(null);
     setCopiedLink(false);
@@ -336,18 +348,19 @@ export function ArStudioPage() {
         title: preset.title,
         demo_key: preset.key,
         price: preset.price,
-        buyer_name: "Kreator Studio AR",
-        buyer_whatsapp: "-",
-        buyer_email: "studio@bingkay.ar",
+        buyer_name: user.name || "Kreator Studio AR",
+        buyer_whatsapp: user.whatsapp || "-",
+        buyer_email: user.email || "studio@bingkay.ar",
         recipient: design.recipient.trim() || "Sahabat Spesial",
         message: design.message.trim() || preset.defaultMessage,
         music: "Audio Bawaan Tema",
-        method: "Studio AR Draft",
+        method: "QRIS Mayar",
       });
       setPublishedSlug(res.order.slug);
-      flashNotice("Kartu AR berhasil dipublikasikan");
+      navigate(`/dashboard/checkout/${res.order.slug}`);
     } catch (err) {
-      setPublishError(err instanceof Error ? err.message : "Gagal membuat tautan kartu AR.");
+      setPublishOpen(true);
+      setPublishError(err instanceof Error ? err.message : "Gagal membuat pesanan kartu AR.");
     } finally {
       setPublishing(false);
     }
@@ -370,19 +383,19 @@ export function ArStudioPage() {
   };
 
   return (
-    <div className="min-vh-100 d-flex flex-column" style={{ background: "#fbf9f5" }}>
+    <div className="min-vh-100 d-flex flex-column" style={{ background: "#fbfcff" }}>
       {/* TOP BAR */}
       <header className="site-header sticky-top" style={{ zIndex: 1020 }}>
         <div className="container-fluid px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <div className="d-flex align-items-center gap-2 gap-sm-3">
-            <Link to="/" className="btn btn-outline-clean btn-sm px-3">
-              ← Beranda
+            <Link to="/katalog?type=ar" className="btn btn-outline-clean btn-sm px-3">
+              ← Pilih Tema Lain
             </Link>
             <div className="d-flex align-items-center gap-2">
               <span className="brand-wordmark">Bingkay AR</span>
               <span
                 className="badge rounded-pill"
-                style={{ background: "#e7f2ee", color: "#286b5b", fontWeight: 600 }}
+                style={{ background: "#eff6ff", color: "#2563eb", fontWeight: 600 }}
               >
                 Studio AR 3D
               </span>
@@ -391,8 +404,8 @@ export function ArStudioPage() {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-wrap">
-            <Link to="/digital-gifts" className="btn btn-outline-clean btn-sm">
-              Digital Gift
+            <Link to="/dashboard" className="btn btn-outline-clean btn-sm">
+              Dashboard
             </Link>
             <button type="button" className="btn btn-outline-clean btn-sm" onClick={handleReset}>
               Reset
@@ -411,8 +424,13 @@ export function ArStudioPage() {
             >
               Uji Kamera AR
             </button>
-            <button type="button" className="btn btn-accent btn-sm" onClick={() => void handlePublishCard()}>
-              Publikasi &amp; QR
+            <button
+              type="button"
+              className="btn btn-accent btn-sm"
+              disabled={publishing}
+              onClick={() => void handlePublishCard()}
+            >
+              {publishing ? "Menyiapkan…" : `Aktifkan & Bayar (${formatRupiah(preset.price)})`}
             </button>
           </div>
         </div>
@@ -468,9 +486,9 @@ export function ArStudioPage() {
                               onClick={() => selectPreset(item.key)}
                               className="w-100 text-start p-2 rounded-3 border bg-white"
                               style={{
-                                borderColor: active ? "#1A5D57" : "#e2e8f0",
-                                boxShadow: active ? "0 0 0 2px rgba(26, 93, 87, 0.2)" : "none",
-                                background: active ? "#f0fdfa" : "#ffffff",
+                                borderColor: active ? "#2563eb" : "#e2e8f0",
+                                boxShadow: active ? "0 0 0 2px rgba(37, 99, 235, 0.2)" : "none",
+                                background: active ? "#eff6ff" : "#ffffff",
                               }}
                             >
                               <div className="d-flex align-items-center justify-content-between mb-1">
@@ -562,9 +580,9 @@ export function ArStudioPage() {
                               onClick={() => selectOrnament(obj.key)}
                               className="w-100 text-start p-2 rounded-3 border bg-white"
                               style={{
-                                borderColor: selected ? "#1A5D57" : "#e2e8f0",
-                                boxShadow: selected ? "0 0 0 2px rgba(26, 93, 87, 0.2)" : "none",
-                                background: selected ? "#f0fdfa" : "#ffffff",
+                                borderColor: selected ? "#2563eb" : "#e2e8f0",
+                                boxShadow: selected ? "0 0 0 2px rgba(37, 99, 235, 0.2)" : "none",
+                                background: selected ? "#eff6ff" : "#ffffff",
                               }}
                             >
                               <div className="d-flex align-items-center justify-content-between mb-1">
@@ -579,7 +597,7 @@ export function ArStudioPage() {
                                   {obj.category}
                                 </span>
                                 {selected && (
-                                  <span style={{ fontSize: 11, color: "#1A5D57", fontWeight: 700 }}>Aktif</span>
+                                  <span style={{ fontSize: 11, color: "#2563eb", fontWeight: 700 }}>Aktif</span>
                                 )}
                               </div>
                               <div className="fw-semibold" style={{ fontSize: 13, color: "#0f172a" }}>
@@ -793,8 +811,8 @@ export function ArStudioPage() {
                               }
                               className="w-100 d-flex align-items-center gap-2 p-2 rounded-3 border bg-white text-start"
                               style={{
-                                borderColor: selected ? "#1A5D57" : "#e2e8f0",
-                                boxShadow: selected ? "0 0 0 2px rgba(26, 93, 87, 0.18)" : "none",
+                                borderColor: selected ? "#2563eb" : "#e2e8f0",
+                                boxShadow: selected ? "0 0 0 2px rgba(37, 99, 235, 0.18)" : "none",
                               }}
                             >
                               <span
@@ -1228,22 +1246,17 @@ export function ArStudioPage() {
                   </button>
                 </div>
 
-                <div className="d-flex gap-2">
+                <div className="d-flex flex-wrap gap-2">
                   {publishedSlug && (
-                    <Link to={`/c/${publishedSlug}`} className="btn btn-accent btn-sm flex-grow-1">
-                      Buka Halaman Kartu
+                    <Link to={`/dashboard/checkout/${publishedSlug}`} className="btn btn-accent btn-sm flex-grow-1">
+                      Lanjut Checkout Mayar →
                     </Link>
                   )}
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(
-                      `Hai ${design.recipient || ""}! Aku membuatkan kartu ucapan AR spesial buat kamu: ${shareUrl}`
-                    )}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn btn-outline-success btn-sm flex-grow-1"
-                  >
-                    Bagikan via WA
-                  </a>
+                  {publishedSlug && (
+                    <Link to={`/dashboard/proyek/${publishedSlug}/bagikan`} className="btn btn-outline-clean btn-sm flex-grow-1">
+                      Halaman Bagikan &amp; QR
+                    </Link>
+                  )}
                 </div>
               </>
             )}

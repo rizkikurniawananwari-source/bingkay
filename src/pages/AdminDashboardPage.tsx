@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
+import { getSessionUser, listRegisteredCustomers, logoutUser } from "../lib/auth";
 import type { CatalogItem, DashboardStats, OrderItem, StoreSettings } from "../types";
 
-type AdminTab = "overview" | "catalog" | "mayar-settings";
+type AdminTab = "overview" | "catalog" | "customers" | "mayar-settings";
 
-export function AdminDashboardPage() {
-  const [tab, setTab] = useState<AdminTab>("overview");
+interface AdminDashboardPageProps {
+  initialTab?: AdminTab;
+}
+
+export function AdminDashboardPage({ initialTab = "overview" }: AdminDashboardPageProps) {
+  const navigate = useNavigate();
+  const session = getSessionUser();
+  const isAdmin = session?.role === "admin";
+  const [tab, setTab] = useState<AdminTab>(initialTab);
   const [orders, setOrders] = useState<OrderItem[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -42,8 +50,46 @@ export function AdminDashboardPage() {
   };
 
   useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      navigate("/admin/masuk?redirect=/admin", { replace: true });
+      return;
+    }
     loadAll().catch(() => {});
-  }, []);
+  }, [isAdmin, navigate]);
+
+  const customerRows = useMemo(() => {
+    const map = new Map<
+      string,
+      { name: string; email: string; whatsapp: string; totalOrders: number; totalSpend: number }
+    >();
+    for (const acc of listRegisteredCustomers()) {
+      map.set(acc.email.toLowerCase(), {
+        name: acc.name,
+        email: acc.email,
+        whatsapp: acc.whatsapp,
+        totalOrders: 0,
+        totalSpend: 0,
+      });
+    }
+    for (const o of orders) {
+      const key = (o.buyer_email || o.buyer_name).toLowerCase();
+      const prev = map.get(key) || {
+        name: o.buyer_name,
+        email: o.buyer_email || "-",
+        whatsapp: o.buyer_whatsapp || "-",
+        totalOrders: 0,
+        totalSpend: 0,
+      };
+      prev.totalOrders += 1;
+      if (o.status === "active") prev.totalSpend += o.price;
+      map.set(key, prev);
+    }
+    return Array.from(map.values());
+  }, [orders]);
 
   const filteredOrders = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,7 +130,11 @@ export function AdminDashboardPage() {
       ? "Ringkasan & Pesanan"
       : tab === "catalog"
         ? "Katalog Kartu & Link Mayar"
-        : "Pengaturan Mayar & Toko";
+        : tab === "customers"
+          ? "Data Pelanggan"
+          : "Pengaturan Mayar & Toko";
+
+  if (!isAdmin) return null;
 
   return (
     <div className="app-shell">
@@ -104,15 +154,28 @@ export function AdminDashboardPage() {
             <span>Katalog Kartu &amp; Link Mayar</span>
             <span className="font-mono-num small">{stats?.catalog_count ?? catalog.length}</span>
           </button>
+          <button type="button" className={`sidebar-link ${tab === "customers" ? "active" : ""}`} onClick={() => setTab("customers")}>
+            <span>Data Pelanggan</span>
+            <span className="font-mono-num small">{customerRows.length}</span>
+          </button>
           <button type="button" className={`sidebar-link ${tab === "mayar-settings" ? "active" : ""}`} onClick={() => setTab("mayar-settings")}>
             <span>Pengaturan Mayar &amp; Toko</span>
           </button>
         </nav>
         <div className="pt-3 border-top d-flex flex-column gap-1">
-          <Link to="/digital-gifts" className="sidebar-link">Katalog Digital Gift</Link>
-          <Link to="/studio" className="sidebar-link">Studio AR 3D</Link>
+          <Link to="/dashboard/katalog" className="sidebar-link">Katalog Digital Gift</Link>
+          <Link to="/dashboard/buat/ar/interactive" className="sidebar-link">Studio AR 3D</Link>
           <Link to="/" className="sidebar-link">Lihat Landing Page</Link>
-          <Link to="/customer" className="sidebar-link">Lihat Panel Pelanggan</Link>
+          <button
+            type="button"
+            className="sidebar-link text-danger"
+            onClick={() => {
+              logoutUser();
+              navigate("/admin/masuk");
+            }}
+          >
+            <span>Keluar Admin</span>
+          </button>
         </div>
       </aside>
 
@@ -152,6 +215,9 @@ export function AdminDashboardPage() {
           </button>
           <button type="button" className={`btn btn-sm ${tab === "catalog" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("catalog")}>
             Katalog ({stats?.catalog_count ?? catalog.length})
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "customers" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("customers")}>
+            Pelanggan ({customerRows.length})
           </button>
           <button type="button" className={`btn btn-sm ${tab === "mayar-settings" ? "btn-accent" : "btn-outline-clean"}`} onClick={() => setTab("mayar-settings")}>
             Pengaturan Mayar
@@ -288,6 +354,44 @@ export function AdminDashboardPage() {
                         <td className="font-mono-num small">{c.mayar_link}</td>
                         <td className="text-end font-mono-num">{formatRupiah(c.price)}</td>
                         <td><span className="status-text-paid">Aktif</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {tab === "customers" && (
+            <section className="panel-surface overflow-hidden">
+              <div className="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <div>
+                  <h2 className="h6 fw-bold mb-0">Direktori Pelanggan Bingkay AR</h2>
+                  <div className="meta-line">Gabungan akun terdaftar &amp; riwayat pembeli Mayar</div>
+                </div>
+                <span className="badge rounded-pill" style={{ background: "#eff6ff", color: "#2563eb" }}>
+                  {customerRows.length} Pelanggan
+                </span>
+              </div>
+              <div className="table-responsive">
+                <table className="table mb-0 small">
+                  <thead>
+                    <tr>
+                      <th>Nama</th>
+                      <th>Email</th>
+                      <th>WhatsApp</th>
+                      <th className="text-end">Pesanan</th>
+                      <th className="text-end">Total Belanja</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {customerRows.map((c) => (
+                      <tr key={c.email + c.name}>
+                        <td className="fw-semibold">{c.name}</td>
+                        <td>{c.email}</td>
+                        <td className="font-mono-num">{c.whatsapp}</td>
+                        <td className="text-end font-mono-num">{c.totalOrders}</td>
+                        <td className="text-end font-mono-num fw-semibold">{formatRupiah(c.totalSpend)}</td>
                       </tr>
                     ))}
                   </tbody>

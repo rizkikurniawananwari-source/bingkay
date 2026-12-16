@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { api, buildCardShareUrl, formatRupiah } from "../lib/api";
 import { AR_PRESETS, getPreset } from "../lib/presets";
@@ -13,13 +13,120 @@ const FILTER_OPTIONS = [
   { key: "hampers", label: "Hampers & Apresiasi" },
 ];
 
+const HERO_DEMO_STEPS = [
+  {
+    id: 1,
+    label: "Isi ucapan",
+    heading: "Isi nama penerima & pesan personal",
+    desc: "Tulis ucapan, pilih musik latar, atau pasang PIN rahasia. Semua perubahan langsung terlihat di preview 3D.",
+    badge: "Tersimpan otomatis",
+  },
+  {
+    id: 2,
+    label: "Pilih tema 3D",
+    heading: "Pilih objek 3D AR atau Digital Gift",
+    desc: "Dari kue ulang tahun 3D tiup lilin, topi toga wisuda, vinyl berputar, hingga 8 format kado digital interaktif.",
+    badge: "16+ format siap pakai",
+  },
+  {
+    id: 3,
+    label: "Preview AR",
+    heading: "Uji langsung di kamera HP tanpa aplikasi",
+    desc: "Penerima cukup klik tautan atau scan QR — objek 3D langsung muncul melayang di ruang nyata lewat WebAR.",
+    badge: "WebAR 3D · 60 FPS",
+  },
+  {
+    id: 4,
+    label: "Kirim WA / QR",
+    heading: "Bagikan via WhatsApp atau cetak stiker QR",
+    desc: "Satu klik kirim ke WhatsApp penerima, atau unduh QR siap tempel di buket bunga, kotak kado, dan hampers.",
+    badge: "Link + QR HD",
+  },
+  {
+    id: 5,
+    label: "Pantau dibuka",
+    heading: "Lihat berapa kali kartumu dibuka",
+    desc: "Pantau statistik kunjungan, ubah ucapan kapan saja selama aktif, dan kelola semua pesanan di Panel Pelanggan.",
+    badge: "Live analytics",
+  },
+];
+
+const PRODUCT_SUITE = [
+  {
+    title: "Kartu Ucapan AR 3D",
+    desc: "Kue 3D, topi toga, lentera & amplop di kamera HP",
+    href: "#katalog",
+    isInternal: false,
+    icon: "✨",
+  },
+  {
+    title: "Digital Gift Katalog",
+    desc: "Ujian Sayang, Buket Digital, ScrapMemo & 8+ format",
+    href: "/digital-gifts",
+    isInternal: true,
+    icon: "🎁",
+  },
+  {
+    title: "Reveal Date Video",
+    desc: "Video Save the Date 25 tema adat & modern MP4 HD",
+    href: "./reveal-date/",
+    isInternal: false,
+    icon: "🎬",
+  },
+  {
+    title: "Studio AR 3D",
+    desc: "Kustom warna kertas, foto kenangan & skala objek 3D",
+    href: "/studio",
+    isInternal: true,
+    icon: "🎨",
+  },
+  {
+    title: "AR Mobil SLAM",
+    desc: "Hadirkan mobil 3D BYD & Wuling di lantai ruangmu",
+    href: "./car-ar.html?brand=atto3",
+    isInternal: false,
+    icon: "🚗",
+  },
+];
+
+const FAQ_ITEMS = [
+  {
+    q: "Apakah penerima perlu install aplikasi untuk membuka kartu AR?",
+    a: "Tidak perlu. Kartu AR, Digital Gift, dan Reveal Date berjalan 100% langsung di browser HP (Safari/Chrome) lewat tautan WhatsApp atau scan QR.",
+  },
+  {
+    q: "Bagaimana cara pembayarannya?",
+    a: "Semua transaksi diproses otomatis via Mayar — mendukung QRIS, Virtual Account (BCA, BRI, BNI, Mandiri), OVO, DANA, ShopeePay, dan Kartu Kredit.",
+  },
+  {
+    q: "Apakah ucapan & fotonya bisa diubah setelah dibuat?",
+    a: "Bisa. Selama masa aktif kartu, kamu bebas mengubah nama penerima, teks ucapan, dan musik latar lewat Panel Pelanggan kapan saja.",
+  },
+  {
+    q: "Apa bedanya Kartu AR 3D, Digital Gift, dan Reveal Date?",
+    a: "Kartu AR 3D menampilkan objek 3D di kamera HP (kue tiup lilin, toga, amplop, vinyl). Digital Gift berisi kado interaktif layar HP (Ujian Sayang, Buket, ScrapMemo, Our Wrapped). Reveal Date adalah studio pembuat video Save the Date MP4 HD 25 tema.",
+  },
+  {
+    q: "Bisakah QR kartu ditempel di buket bunga atau hampers toko?",
+    a: "Sangat bisa! Setiap kartu otomatis menghasilkan kode QR resolusi tinggi yang siap dicetak dan ditempel pada kotak kado, parcel, maupun buket wisuda.",
+  },
+];
+
 export function LandingPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Hero interactive slug & 5-step demo
+  const [heroSlug, setHeroSlug] = useState("untuk-dinda");
+  const [heroStep, setHeroStep] = useState(1);
+
+  // Catalog state
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // AR Simulator state
   const initialDemo = (searchParams.get("demo") as DemoKey) || "interactive";
@@ -54,11 +161,17 @@ export function LandingPage() {
 
   useEffect(() => {
     document.body.className = "";
+    document.title = "Bingkay AR — Platform Kartu Ucapan AR, Digital Gift & Reveal Date";
     api
       .getCatalog()
       .then((res) => setCatalog(res.items))
       .catch(() => {})
       .finally(() => setCatalogLoading(false));
+
+    const onScroll = () => setScrolled(window.scrollY > 36);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const filteredCatalog = useMemo(() => {
@@ -110,137 +223,333 @@ export function LandingPage() {
     }
   };
 
+  const scrollToSection = (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    setMobileMenuOpen(false);
+    if (id === "top") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const activeHeroStep = HERO_DEMO_STEPS.find((s) => s.id === heroStep) || HERO_DEMO_STEPS[0];
+
   return (
-    <>
-      <header className="site-header sticky-top">
-        <div className="container py-3">
-          <div className="d-flex align-items-center justify-content-between gap-4">
-            <a href="#top" className="brand-wordmark">Bingkay AR</a>
+    <div id="top">
+      {/* FLOATING PILL NAVBAR (Abadikan-style) */}
+      <header className={`ab-header-wrap ${scrolled ? "is-scrolled" : ""}`}>
+        <div className="ab-header-bar">
+          <a href="#top" className="ab-brand" onClick={(e) => scrollToSection(e, "top")}>
+            <span className="ab-brand-mark" aria-hidden="true">B</span>
+            <span>Bingkay AR</span>
+          </a>
 
-            <nav className="d-none d-lg-flex align-items-center gap-4" aria-label="Navigasi utama">
-              <a href="#katalog" className="nav-link-clean">Katalog</a>
-              <Link to="/digital-gifts" className="nav-link-clean">Digital Gift</Link>
-              <Link to="/studio" className="nav-link-clean">Studio AR</Link>
-              <a href="./reveal-date/" className="nav-link-clean">Reveal Date</a>
-              <a href="#simulasi-ar" className="nav-link-clean">Coba Demo</a>
-              <a href="#ar-mobil" className="nav-link-clean">AR Mobil</a>
-              <Link to="/customer" className="nav-link-clean">Panel Pelanggan</Link>
-              <Link to="/admin" className="nav-link-clean">Panel Admin</Link>
-            </nav>
+          <nav className="ab-nav" aria-label="Navigasi utama">
+            <a href="#layanan" onClick={(e) => scrollToSection(e, "layanan")}>Layanan</a>
+            <Link to="/katalog?type=biasa">Gift Biasa</Link>
+            <Link to="/katalog?type=ar">Gift AR 3D</Link>
+            <a href="./reveal-date/">Reveal Date</a>
+            <a href="#harga" onClick={(e) => scrollToSection(e, "harga")}>Harga</a>
+            <a href="#faq" onClick={(e) => scrollToSection(e, "faq")}>FAQ</a>
+          </nav>
 
-            <div className="d-flex align-items-center gap-2">
-              <a href="#katalog" className="btn btn-accent d-none d-sm-inline-flex">Pilih Kartu Kado</a>
-              <button
-                type="button"
-                className="btn btn-outline-clean d-lg-none px-3 py-2 menu-toggle"
-                aria-expanded={mobileMenuOpen}
-                aria-label="Buka menu navigasi"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-              >
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none">
-                  <path d="M2.5 4.5h13M2.5 9h13M2.5 13.5h13" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-                </svg>
-                <span>Menu</span>
-              </button>
+          <div className="ab-header-actions">
+            <Link to="/masuk" className="ab-btn-ghost-hero d-none d-sm-inline-flex">
+              Masuk
+            </Link>
+            <Link to="/katalog" className="ab-btn-dark">
+              Coba Gratis
+            </Link>
+            <button
+              type="button"
+              className="ab-btn-ghost-hero d-lg-none px-3"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+            >
+              Menu
+            </button>
+          </div>
+        </div>
+
+        {mobileMenuOpen && (
+          <div
+            className="mx-auto mt-2 p-3 bg-white border rounded-4 shadow-sm d-lg-none"
+            style={{ maxWidth: 520, pointerEvents: "auto" }}
+          >
+            <div className="d-flex flex-column gap-2">
+              <a href="#produk" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Produk</a>
+              <Link to="/digital-gifts" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Digital Gift &amp; AR</Link>
+              <a href="./reveal-date/" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Reveal Date Video</a>
+              <Link to="/studio" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Studio AR 3D</Link>
+              <a href="#katalog" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Katalog AR</a>
+              <a href="#harga" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Harga</a>
+              <Link to="/customer" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Panel Pelanggan</Link>
+              <Link to="/admin" className="text-decoration-none text-dark fw-medium py-1" onClick={() => setMobileMenuOpen(false)}>Panel Admin</Link>
             </div>
           </div>
-
-          {mobileMenuOpen && (
-            <div className="d-lg-none mt-3 pt-3 border-top">
-              <div className="d-flex flex-column gap-2">
-                <a href="#katalog" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Katalog</a>
-                <Link to="/digital-gifts" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Digital Gift</Link>
-                <Link to="/studio" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio AR</Link>
-                <a href="./reveal-date/" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Reveal Date</a>
-                <a href="#simulasi-ar" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Coba Demo</a>
-                <a href="#ar-mobil" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>AR Mobil</a>
-                <Link to="/customer" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Pelanggan</Link>
-                <Link to="/admin" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Panel Admin</Link>
-                <a href="#katalog" className="btn btn-accent mt-2" onClick={() => setMobileMenuOpen(false)}>Pilih Kartu Kado</a>
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </header>
 
-      <main id="top">
-        {/* HERO */}
-        <section className="section-spaced pt-5 hero-section">
-          <div className="container">
-            <div className="row align-items-center g-4 g-lg-5">
-              <div className="col-lg-6">
-                <p className="hero-kicker text-uppercase mb-2">KARTU UCAPAN AR DINAMIS · SIAP SHARED HOSTING</p>
-                <h1 className="font-display hero-title mb-3">
-                  Kado terasa lebih hidup dengan kartu ucapan AR.
-                </h1>
-                <p className="text-secondary fs-5 hero-description mb-4">
-                  Pilih desain dari katalog, isi ucapan personal, dan bagikan tautan kartu atau QR
-                  ke penerima—langsung terbuka sebagai kartu 3D AR di browser HP.
-                </p>
-                <div className="d-flex flex-wrap gap-2 hero-actions mb-4">
-                  <a href="#katalog" className="btn btn-accent btn-lg px-4">Pilih kartu</a>
-                  <a href="#simulasi-ar" className="btn btn-outline-clean btn-lg px-4">Lihat demo AR</a>
+      <main>
+        {/* 1. FULL-BLEED ROYAL BLUE HERO */}
+        <section className="ab-hero">
+          <div className="ab-hero-inner">
+            <h1 className="ab-hero-h1">Satu kartu AR yang bisa dibuka semua orang</h1>
+            <p className="ab-hero-sub">
+              Cukup ketuk dari WhatsApp atau scan QR di kado, tanpa aplikasi. Objek 3D, musik, dan ucapan langsung muncul di layar HP.
+            </p>
+
+            <form
+              className="ab-slug-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigate("/digital-gifts");
+              }}
+            >
+              <span className="ab-slug-prefix">bingkay.ar/</span>
+              <input
+                type="text"
+                className="ab-slug-input"
+                value={heroSlug}
+                onChange={(e) => setHeroSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+                placeholder="untuk-dinda"
+                aria-label="Slug kartu AR"
+              />
+              <button type="submit" className="ab-slug-submit">
+                Coba Gratis
+              </button>
+            </form>
+
+            <p className="ab-hero-note">
+              Opsional · nama &amp; link bisa diganti nanti · Pembayaran otomatis via Mayar
+            </p>
+
+            {/* 5-Step Interactive Demo Bar */}
+            <div className="ab-demo-bar" role="tablist" aria-label="Langkah pembuatan kartu">
+              {HERO_DEMO_STEPS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={heroStep === s.id}
+                  className={`ab-demo-step ${heroStep === s.id ? "active" : ""}`}
+                  onClick={() => setHeroStep(s.id)}
+                >
+                  <span className="ab-demo-num">{s.id}</span>
+                  <span>{s.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Interactive Dashboard Preview Window */}
+            <div className="ab-demo-window">
+              <div className="ab-demo-winbar">
+                <div className="d-flex align-items-center gap-2">
+                  <span className="fw-bold text-dark">Bingkay AR</span>
+                  <span>/</span>
+                  <span className="font-mono-num text-primary">bingkay.ar/{heroSlug || "untuk-dinda"}</span>
                 </div>
-                <div className="hero-benefits">
-                  <span>Tanpa install aplikasi</span>
-                  <span>Checkout Mayar.id</span>
-                  <span>Link AR per pesanan</span>
-                  <span>Edit ucapan mandiri</span>
-                </div>
+                <span className="badge rounded-pill" style={{ background: "#eff6ff", color: "#2563eb" }}>
+                  {activeHeroStep.badge}
+                </span>
               </div>
-              <div className="col-lg-6">
-                <div className="hero-media-box media-frame">
-                  <img
-                    src="./assets/images/hero_greeting_card_ar_1796746780630.jpg"
-                    alt="Pratinjau kartu ucapan Augmented Reality Bingkay AR"
-                  />
+              <div className="ab-demo-winbody">
+                <div>
+                  <div className="small fw-semibold text-primary mb-1">
+                    LANGKAH {activeHeroStep.id} DARI 5
+                  </div>
+                  <h2 className="h4 fw-bold mb-2">{activeHeroStep.heading}</h2>
+                  <p className="text-secondary small mb-3">{activeHeroStep.desc}</p>
+                  <div className="d-flex flex-wrap gap-2">
+                    <Link to="/digital-gifts" className="btn btn-accent btn-sm">
+                      Buka Katalog Digital Gift
+                    </Link>
+                    <Link to="/studio" className="btn btn-outline-clean btn-sm">
+                      Buka Studio AR 3D
+                    </Link>
+                  </div>
+                </div>
+                <div className="p-3 rounded-4 border" style={{ background: "#f5f8fc" }}>
+                  <div className="small fw-semibold text-secondary mb-2">Pratinjau Tautan Aktif</div>
+                  <div className="bg-white border rounded-3 p-3">
+                    <div className="small fw-bold text-primary mb-1">Interactive Gift AR · 3D Ready</div>
+                    <div className="fw-bold mb-1">
+                      Untuk {(heroSlug || "untuk-dinda").replace(/^untuk-/, "").replace(/-/g, " ") || "Sahabat"}
+                    </div>
+                    <div className="small text-secondary mb-2">
+                      Ketuk objek 3D di kamera AR untuk membuka ucapan &amp; kejutan spesialmu!
+                    </div>
+                    <div className="d-flex justify-content-between align-items-center pt-2 border-top small text-muted font-mono-num">
+                      <span>QR + Link WA</span>
+                      <span className="text-primary fw-semibold">Aktif</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* KATALOG DINAMIS DARI DATABASE */}
-        <section id="katalog" className="section-spaced">
-          <div className="container">
-            <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-              <div>
-                <p className="meta-line mb-1">KATALOG KARTU UCAPAN AR</p>
-                <h2 className="font-display section-title mb-0">Pilih Format Ucapan &amp; Kado</h2>
+        {/* 2. SOCIAL PROOF / 4-COLUMN METRIC STRIP */}
+        <section className="ab-sec">
+          <div className="ab-container">
+            <div className="ab-sec-head">
+              <h2>Dipercaya ratusan pengirim, sudah dibuka puluhan ribu penerima.</h2>
+            </div>
+            <div className="ab-stats-grid">
+              <div className="ab-stat-cell">
+                <div className="ab-stat-num">500+</div>
+                <div className="ab-stat-label">kartu AR &amp; digital gift dibuat</div>
               </div>
-              <div className="col-12 col-md-auto" style={{ minWidth: 240 }}>
-                <input
-                  type="search"
-                  id="catalogSearchInput"
-                  className="form-control w-100"
-                  placeholder="Cari momen atau tema..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
+              <div className="ab-stat-cell">
+                <div className="ab-stat-num">25+</div>
+                <div className="ab-stat-label">tema video &amp; 3D interaktif</div>
+              </div>
+              <div className="ab-stat-cell">
+                <div className="ab-stat-num">48 rb+</div>
+                <div className="ab-stat-label">kali kartu dibuka penerima</div>
+              </div>
+              <div className="ab-stat-cell">
+                <div className="ab-stat-num">100%</div>
+                <div className="ab-stat-label">jalan di browser tanpa aplikasi</div>
               </div>
             </div>
+          </div>
+        </section>
 
-            <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-              <div className="filter-bar" role="tablist" aria-label="Filter kategori kartu">
-                {FILTER_OPTIONS.map((opt) => (
+        {/* 3. PILIH 2 LAYANAN INTI BINGKAY AR (GIFT & REVEAL DATE) */}
+        <section id="layanan" className="ab-sec ab-sec-subtle">
+          <div className="ab-container">
+            <div className="ab-sec-head">
+              <h2>Pilih layanan yang kamu butuhin</h2>
+              <p>Cukup 2 produk inti yang jelas: <strong>Gift</strong> (Biasa atau AR 3D) dan <strong>Reveal Date</strong> (Video Save the Date).</p>
+            </div>
+
+            <div className="row g-4">
+              {/* PRODUK 1: GIFT (BIASA & AR 3D) */}
+              <div className="col-lg-7">
+                <div className="bg-white border rounded-4 p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                  <div>
+                    <div className="d-flex align-items-center justify-content-between mb-3">
+                      <span className="badge rounded-pill" style={{ background: "#eff6ff", color: "#2563eb", fontWeight: 700 }}>
+                        PRODUK 1 · GIFT INTERAKTIF
+                      </span>
+                      <span className="small text-secondary font-mono-num">Mulai Rp 19.000</span>
+                    </div>
+                    <h3 className="h4 fw-bold mb-2">Bingkay Gift — Tersedia 2 Tipe</h3>
+                    <p className="text-secondary small mb-4">
+                      Pilih mau kirim <strong>Gift Biasa</strong> (dimainkan di layar HP seperti Ujian Sayang, Buket Digital, ScrapMemo, Our Wrapped)
+                      atau <strong>Gift AR 3D</strong> (objek 3D keluar nyata di kamera HP seperti Kue Tiup Lilin, Topi Toga, Lentera, Vinyl).
+                    </p>
+                    <div className="row g-3 mb-4">
+                      <div className="col-sm-6">
+                        <div className="p-3 rounded-3 border h-100" style={{ background: "#f5f8fc" }}>
+                          <div className="fw-bold small mb-1">🎁 Gift Biasa (Layar HP)</div>
+                          <div className="text-secondary" style={{ fontSize: 12.5 }}>
+                            8 format seru: Ujian Sayang, Interactive Gift, Buket Digital, ScrapMemo, Couple Receipt, Memory Map, Our Wrapped, Songs For You.
+                          </div>
+                        </div>
+                      </div>
+                      <div className="col-sm-6">
+                        <div className="p-3 rounded-3 border h-100" style={{ background: "#eff6ff", borderColor: "#bfdbfe" }}>
+                          <div className="fw-bold small text-primary mb-1">✨ Gift AR 3D (Kamera HP)</div>
+                          <div className="text-secondary" style={{ fontSize: 12.5 }}>
+                            8 produk AR 3D asli dengan model 3D interaktif + Stiker QR siap tempel di kado, buket &amp; hampers.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="d-flex flex-wrap gap-2">
+                    <Link to="/katalog?type=biasa" className="btn btn-accent flex-grow-1">
+                      Pilih Tema Gift Biasa →
+                    </Link>
+                    <Link to="/katalog?type=ar" className="btn btn-outline-clean flex-grow-1">
+                      Pilih Tema Gift AR 3D →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+
+              {/* PRODUK 2: REVEAL DATE (VIDEO SAVE THE DATE) */}
+              <div className="col-lg-5">
+                <div className="bg-white border rounded-4 p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                  <div>
+                    <div className="d-flex align-items-center justify-content-between mb-3">
+                      <span className="badge rounded-pill" style={{ background: "#eff6ff", color: "#2563eb", fontWeight: 700 }}>
+                        PRODUK 2 · VIDEO SAVE THE DATE
+                      </span>
+                      <span className="small text-secondary font-mono-num">Rp 25.000</span>
+                    </div>
+                    <h3 className="h4 fw-bold mb-2">Reveal Date — Video 25 Tema</h3>
+                    <p className="text-secondary small mb-4">
+                      Umumkan tanggal spesialmu lewat video animasi sinematik berdurasi 22–32 detik.
+                      Tersedia 16 tema adat Nusantara &amp; 9 tema modern, bisa ganti foto pasangan &amp; musik latar.
+                    </p>
+                    <ul className="ab-plan-list mb-4">
+                      <li><span className="ab-plan-check">✓</span><span>Format MP4 HD 1080×1920 untuk Story, Reels, TikTok &amp; WA</span></li>
+                      <li><span className="ab-plan-check">✓</span><span>Edit &amp; preview langsung di browser HP tanpa install</span></li>
+                      <li><span className="ab-plan-check">✓</span><span>Sekali buat bebas revisi tanggal &amp; tempat</span></li>
+                    </ul>
+                  </div>
+                  <div className="d-flex flex-wrap gap-2">
+                    <a href="./reveal-date/" className="ab-btn-dark flex-grow-1">
+                      Pilih Tema Reveal Date →
+                    </a>
+                    <a href="./reveal-date/buat/" className="btn btn-outline-clean">
+                      Buka Studio
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. KATALOG PRODUK AR BINGKAY */}
+        <section id="katalog" className="ab-sec">
+          <div className="ab-container">
+            <div className="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+              <div>
+                <h2 className="h3 fw-bold mb-1">Katalog Kartu Ucapan AR 3D</h2>
+                <p className="text-secondary small mb-0">
+                  Pilih desain 3D siap pakai, coba demo AR-nya langsung, atau lihat 8+ format lain di Katalog Digital Gift.
+                </p>
+              </div>
+              <Link to="/digital-gifts" className="btn btn-accent btn-sm">
+                Lihat Semua di Katalog Digital Gift →
+              </Link>
+            </div>
+
+            <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+              <div className="filter-bar" role="tablist" aria-label="Filter kategori katalog">
+                {FILTER_OPTIONS.map((f) => (
                   <button
-                    key={opt.key}
+                    key={f.key}
                     type="button"
-                    className={`filter-btn ${activeFilter === opt.key ? "active" : ""}`}
-                    onClick={() => setActiveFilter(opt.key)}
+                    className={`filter-btn ${activeFilter === f.key ? "active" : ""}`}
+                    onClick={() => setActiveFilter(f.key)}
                   >
-                    {opt.label}
+                    {f.label}
                   </button>
                 ))}
               </div>
-              <span className="meta-line" id="catalogResultCount">
-                {catalogLoading ? "Memuat katalog..." : `Menampilkan ${filteredCatalog.length} desain siap pakai`}
-              </span>
+              <input
+                type="search"
+                className="form-control"
+                style={{ maxWidth: 280 }}
+                placeholder="Cari kartu: ultah, wisuda, lagu…"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
 
-            {filteredCatalog.length === 0 && !catalogLoading ? (
-              <div className="text-center py-5 border rounded bg-light">
-                <p className="mb-2 fw-semibold">Desain tidak ditemukan</p>
+            {catalogLoading ? (
+              <div className="text-center py-5 text-secondary">Memuat katalog kartu AR…</div>
+            ) : filteredCatalog.length === 0 ? (
+              <div className="bg-white border rounded-4 p-5 text-center">
+                <p className="text-secondary mb-3">Tidak ada kartu yang cocok dengan filter saat ini.</p>
                 <button
                   type="button"
                   className="btn btn-outline-clean btn-sm"
@@ -255,134 +564,63 @@ export function LandingPage() {
             ) : (
               <div className="catalog-grid">
                 {filteredCatalog.map((item) => (
-                  <div className="catalog-item" key={item.id}>
-                    <article className="catalog-card">
-                      <div className={`catalog-visual ${item.image_url ? "catalog-visual--media" : ""}`}>
-                        {item.image_url ? (
-                          <img src={item.image_url} alt={item.title} />
-                        ) : (
-                          <div className="mini-pin-card">
-                            <div className="font-mono-num small fw-bold" style={{ color: "var(--accent)" }}>
-                              {item.title}
-                            </div>
-                            <div className="meta-line mt-1" style={{ fontSize: 11 }}>
-                              {item.features}
-                            </div>
+                  <article className="catalog-card" key={item.id}>
+                    <div className={`catalog-visual ${item.image_url ? "catalog-visual--media" : ""}`}>
+                      {item.image_url ? (
+                        <img src={item.image_url} alt={item.title} loading="lazy" />
+                      ) : (
+                        <div className="text-center px-2">
+                          <div className="fw-bold small" style={{ color: "#2563eb" }}>
+                            {item.title}
                           </div>
-                        )}
-                      </div>
-                      <div className="catalog-body">
-                        <div className="catalog-content">
-                          <div className="catalog-kicker">{item.kicker}</div>
-                          <h3 className="catalog-title">{item.title}</h3>
-                          <p className="catalog-desc">{item.description}</p>
-                          <div className="catalog-features">{item.features}</div>
-                        </div>
-                        <div className="catalog-footer">
-                          <div className="catalog-price font-mono-num">{formatRupiah(item.price)}</div>
-                          <div className="catalog-actions">
-                            <button
-                              type="button"
-                              className="btn-catalog-outline"
-                              onClick={() => handleSelectDemo((item.demo_key as DemoKey) || "interactive")}
-                            >
-                              Demo AR
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-catalog-primary"
-                              onClick={() => openCheckout(item.title, item.price, item.demo_key)}
-                            >
-                              Pesan
-                            </button>
+                          <div className="meta-line mt-1" style={{ fontSize: 11 }}>
+                            {item.features}
                           </div>
                         </div>
+                      )}
+                    </div>
+                    <div className="catalog-body">
+                      <div>
+                        <div className="catalog-kicker">{item.kicker}</div>
+                        <h3 className="catalog-title">{item.title}</h3>
+                        <p className="catalog-desc">{item.description}</p>
                       </div>
-                    </article>
-                  </div>
+                      <div>
+                        <div className="catalog-price font-mono-num">{formatRupiah(item.price)}</div>
+                        <div className="catalog-actions">
+                          <button
+                            type="button"
+                            className="btn-catalog-outline"
+                            onClick={() => handleSelectDemo((item.demo_key as DemoKey) || "interactive")}
+                          >
+                            Demo AR
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-catalog-primary"
+                            onClick={() => openCheckout(item.title, item.price, item.demo_key)}
+                          >
+                            Pesan
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
                 ))}
               </div>
             )}
           </div>
         </section>
 
-        {/* LAYANAN DIGITAL GIFT KATALOG */}
-        <section id="digital-gift" className="section-spaced section-subtle">
-          <div className="container">
-            <div className="row align-items-center g-4">
-              <div className="col-lg-7">
-                <p className="meta-line mb-2">KATALOG INTERAKTIF · 8 FORMAT DIGITAL GIFT</p>
-                <h2 className="font-display section-title mb-3">Mau ngasih kado apa? Coba Katalog Digital Gift</h2>
-                <p className="text-secondary mb-0">
-                  Pilih dari 8 kado digital interaktif: Ujian Sayang, Interactive Gift, Buket Digital, ScrapMemo,
-                  Couple Receipt, Memory Map, Our Wrapped, dan Songs For You. Bisa klik contoh live langsung
-                  seperti penerima sebelum bikin!
-                </p>
-              </div>
-              <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
-                <Link className="btn btn-accent btn-lg px-4" to="/digital-gifts">Buka Katalog Digital Gift</Link>
-                <Link className="btn btn-outline-clean btn-lg px-4" to="/digital-gifts?catalog=ujian-sayang">Coba Contoh Live</Link>
-              </div>
-            </div>
-            <p className="meta-line mt-3 mb-0">Bayar sekali per gift · aktif 3 bulan · bisa diedit kapan aja selama aktif.</p>
-          </div>
-        </section>
-
-        {/* LAYANAN REVEAL DATE (VIDEO SAVE THE DATE) */}
-        <section id="reveal-date" className="section-spaced">
-          <div className="container">
-            <div className="row align-items-center g-4">
-              <div className="col-lg-7">
-                <p className="meta-line mb-2">LAYANAN BARU · VIDEO SAVE THE DATE</p>
-                <h2 className="font-display section-title mb-3">Reveal Date — Video Save the Date 25 Tema</h2>
-                <p className="text-secondary mb-0">
-                  Buat video pengumuman tanggal spesial dengan 16 tema adat Nusantara dan 9 tema modern langsung
-                  dari browser. Lengkap dengan foto pasangan, 7 musik latar, dan ekspor MP4 HD 1080×1920 untuk
-                  Story, Reels, TikTok, dan Status WhatsApp.
-                </p>
-              </div>
-              <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
-                <a className="btn btn-accent btn-lg px-4" href="./reveal-date/">Lihat Layanan Reveal Date</a>
-                <a className="btn btn-outline-clean btn-lg px-4" href="./reveal-date/buat/">Buka Studio Video</a>
-              </div>
-            </div>
-            <p className="meta-line mt-3 mb-0">Berjalan 100% di browser HP atau laptop tanpa install aplikasi.</p>
-          </div>
-        </section>
-
-        {/* AR MOBIL (BYD / WULING) */}
-        <section id="ar-mobil" className="section-spaced section-subtle">
-          <div className="container">
-            <div className="row align-items-center g-4">
-              <div className="col-lg-7">
-                <p className="meta-line mb-2">UNDANGAN EVENT · WORLD TRACKING</p>
-                <h2 className="font-display section-title mb-3">Bawa mobil 3D ke ruang Anda</h2>
-                <p className="text-secondary mb-0">
-                  Coba pengalaman SLAM AR seperti pada undangan BYD dan Wuling. Arahkan kamera ke lantai,
-                  tempatkan mobil, lalu atur ukuran dan rotasinya.
-                </p>
-              </div>
-              <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
-                <a className="btn btn-accent btn-lg px-4" href="./car-ar.html?brand=atto3">Coba BYD ATTO 3</a>
-                <a className="btn btn-outline-clean btn-lg px-4" href="./car-ar.html?brand=wuling">Coba Wuling Air EV</a>
-              </div>
-            </div>
-            <p className="meta-line mt-3 mb-0">Perlu dibuka di ponsel melalui HTTPS dengan izin kamera.</p>
-          </div>
-        </section>
-
-        {/* SIMULASI AR KARTU UCAPAN */}
-        <section id="simulasi-ar" className="section-spaced">
-          <div className="container">
+        {/* 5. LIVE WEBAR SIMULATOR */}
+        <section id="simulasi-ar" className="ab-sec ab-sec-subtle">
+          <div className="ab-container">
             <div className="row align-items-center g-5">
               <div className="col-lg-5">
-                <p className="meta-line mb-2">Live Preview Katalog</p>
-                <h2 className="font-display section-title mb-3">
-                  Coba Pengalaman Tiap Format Kartu Sebelum Membeli
-                </h2>
-                <p className="text-secondary mb-4">
-                  Pilih format dari katalog, isi pesan Anda, lalu aktifkan mode AR untuk melihat kartu 3D
-                  di kamera HP Anda.
+                <div className="small fw-bold text-primary text-uppercase mb-2">Live Preview WebAR</div>
+                <h2 className="h3 fw-bold mb-2">Coba pengalaman tiap kartu 3D sebelum membeli.</h2>
+                <p className="text-secondary small mb-4">
+                  Pilih format dari katalog, isi ucapanmu, lalu aktifkan mode kamera AR untuk melihat objek 3D langsung di ruanganmu.
                 </p>
 
                 <div className="mb-3">
@@ -430,7 +668,7 @@ export function LandingPage() {
                     disabled={arRunning}
                     onClick={() => void arStageRef.current?.start()}
                   >
-                    {arRunning ? "AR Aktif" : "Mulai AR"}
+                    {arRunning ? "AR Aktif" : "Mulai Kamera AR"}
                   </button>
                   <button
                     type="button"
@@ -448,7 +686,7 @@ export function LandingPage() {
                       openCheckout(p.title, p.price, p.key, demoRecipient, demoMessage);
                     }}
                   >
-                    Buat Format Ini via Mayar
+                    Pesan via Mayar
                   </button>
                 </div>
               </div>
@@ -466,142 +704,359 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+
+        {/* 6. 3-COLUMN JOINED PRICING TABLE (Abadikan Style in Blue) */}
+        <section id="harga" className="ab-sec">
+          <div className="ab-container">
+            <div className="ab-sec-head">
+              <h2>Harga jelas, tanpa langganan.</h2>
+              <p>Bayar sekali per kartu atau proyek. Tinggal pilih paket yang paling pas buat momen spesialmu.</p>
+            </div>
+
+            <div className="ab-pricing-table">
+              {/* Tier 1 */}
+              <div className="ab-plan-col">
+                <div className="ab-plan-head">
+                  <h3>Digital Gift</h3>
+                </div>
+                <p className="ab-plan-sub">Kado interaktif seru lewat link</p>
+                <div className="ab-plan-old font-mono-num">Rp 38.000</div>
+                <div className="ab-plan-price font-mono-num">Rp 19.000</div>
+                <div className="ab-plan-term">sekali bayar · aktif 3 bulan</div>
+                <Link to="/digital-gifts" className="ab-btn-dark w-100">
+                  Pilih Digital Gift
+                </Link>
+                <ul className="ab-plan-list">
+                  <li><span className="ab-plan-check">✓</span><span>8 format kado (Ujian Sayang, Buket, ScrapMemo, dll)</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Bisa diedit kapan aja selama masa aktif</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Pakai foto kenangan &amp; musik latar</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Bayar otomatis via QRIS &amp; E-Wallet Mayar</span></li>
+                </ul>
+              </div>
+
+              {/* Tier 2 (Featured Soft Blue) */}
+              <div className="ab-plan-col is-featured">
+                <div className="ab-plan-head">
+                  <h3>Kartu AR 3D</h3>
+                  <span className="ab-plan-badge">Terlaris</span>
+                </div>
+                <p className="ab-plan-sub">Objek 3D interaktif di kamera HP</p>
+                <div className="ab-plan-old font-mono-num">Rp 58.000</div>
+                <div className="ab-plan-price font-mono-num">Rp 38.000</div>
+                <div className="ab-plan-term">sekali bayar · aktif 6 bulan</div>
+                <button
+                  type="button"
+                  className="ab-btn-dark w-100"
+                  onClick={() => openCheckout("Interactive Gift AR", 38000, "interactive")}
+                >
+                  Pilih Kartu AR 3D
+                </button>
+                <div className="ab-plan-bonus">
+                  <strong>BONUS PAKET</strong>
+                  Gratis akses Studio AR 3D + QR resolusi tinggi siap tempel di kado
+                </div>
+                <ul className="ab-plan-list">
+                  <li><span className="ab-plan-check">✓</span><span>8 tema 3D (Kue tiup lilin, Toga, Vinyl, Amplop)</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>WebAR langsung di browser tanpa install</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>PIN rahasia, foto kenangan &amp; audio tema</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Statistik jumlah dibuka di Panel Pelanggan</span></li>
+                </ul>
+              </div>
+
+              {/* Tier 3 */}
+              <div className="ab-plan-col">
+                <div className="ab-plan-head">
+                  <h3>Hampers &amp; Bisnis</h3>
+                </div>
+                <p className="ab-plan-sub">Untuk toko buket, parcel &amp; event</p>
+                <div className="ab-plan-old font-mono-num">Rp 299.000</div>
+                <div className="ab-plan-price font-mono-num">Rp 199.000</div>
+                <div className="ab-plan-term">sekali bayar · aktif 1 tahun</div>
+                <button
+                  type="button"
+                  className="ab-btn-dark w-100"
+                  onClick={() => openCheckout("Paket Hampers & Bisnis AR", 199000, "festive")}
+                >
+                  Pilih Paket Bisnis
+                </button>
+                <div className="ab-plan-bonus">
+                  <strong>BONUS PAKET</strong>
+                  Custom branding toko + akses Video Reveal Date MP4 HD
+                </div>
+                <ul className="ab-plan-list">
+                  <li><span className="ab-plan-check">✓</span><span>Semua fitur Kartu AR 3D &amp; Digital Gift</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Footer logo toko di kartu 3D hampers</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>QR massal siap cetak untuk puluhan parcel</span></li>
+                  <li><span className="ab-plan-check">✓</span><span>Dukungan prioritas via WhatsApp</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 7. FAQ 2-COLUMN SPLIT */}
+        <section id="faq" className="ab-sec ab-sec-subtle">
+          <div className="ab-container">
+            <div className="ab-faq-grid">
+              <div>
+                <h2 className="h3 fw-bold mb-2">Masih ada yang bikin ragu?</h2>
+                <p className="text-secondary small mb-3">
+                  Kami rangkum yang paling sering ditanyakan soal Kartu AR 3D, Digital Gift, dan Video Reveal Date.
+                </p>
+                <Link to="/studio" className="btn btn-outline-clean btn-sm">
+                  Coba Langsung di Studio AR 3D
+                </Link>
+              </div>
+              <div className="ab-faq-list">
+                {FAQ_ITEMS.map((item, idx) => (
+                  <details key={item.q} open={idx === 0}>
+                    <summary>{item.q}</summary>
+                    <p>{item.a}</p>
+                  </details>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 8. CLOSING SOFT-BLUE CTA BANNER */}
+        <section className="ab-sec">
+          <div className="ab-container">
+            <div className="ab-cta-banner">
+              <div>
+                <h2>Momen spesialmu, mulai dari sini.</h2>
+                <p>
+                  Pilih kartu AR 3D, kado digital interaktif, atau video Reveal Date — coba preview gratis dulu, bayarnya nanti saat siap dibagikan.
+                </p>
+                <div className="d-flex flex-wrap gap-2">
+                  <Link to="/digital-gifts" className="ab-btn-dark px-4">
+                    Coba Gratis Sekarang
+                  </Link>
+                  <a href="./reveal-date/" className="btn btn-outline-clean">
+                    Buat Video Reveal Date
+                  </a>
+                </div>
+              </div>
+              <div className="bg-white border rounded-4 p-4">
+                <div className="small fw-bold text-primary mb-2">SEMUA LAYANAN DALAM SATU PLATFORM</div>
+                <div className="d-grid gap-2 small text-secondary">
+                  <div>✓ 8 format Digital Gift interaktif + 8 produk AR 3D</div>
+                  <div>✓ 25 tema Video Reveal Date adat &amp; modern (MP4 HD)</div>
+                  <div>✓ Studio AR 3D dengan preview real-time &amp; QR instan</div>
+                  <div>✓ Pembayaran otomatis QRIS, VA &amp; E-Wallet Mayar</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="border-top py-4 bg-white">
-        <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <span className="font-display fw-bold">Bingkay AR</span>
-          <div className="d-flex flex-wrap gap-3 small">
-            <a href="#katalog" className="nav-link-clean">Katalog</a>
-            <a href="#simulasi-ar" className="nav-link-clean">Demo</a>
-            <Link to="/customer" className="nav-link-clean">Panel Pelanggan</Link>
-            <Link to="/admin" className="nav-link-clean">Panel Admin</Link>
+      {/* 9. OBSIDIAN NAVY FOOTER */}
+      <footer className="ab-footer">
+        <div className="ab-container">
+          <div className="ab-footer-top">
+            <div>
+              <div className="d-flex align-items-center gap-2 mb-2">
+                <span className="ab-brand-mark" style={{ background: "#2563eb", color: "#fff" }}>B</span>
+                <strong className="text-white fs-5">Bingkay AR</strong>
+              </div>
+              <p className="small text-secondary mb-0" style={{ maxWidth: 340 }}>
+                Platform Kartu Ucapan Augmented Reality, Kado Digital Interaktif, dan Video Reveal Date terintegrasi Mayar.
+              </p>
+            </div>
+            <div className="d-flex flex-wrap gap-2">
+              <Link to="/digital-gifts" className="btn btn-light rounded-pill px-4 fw-semibold btn-sm">
+                Coba Gratis →
+              </Link>
+              <Link to="/customer" className="btn btn-outline-light rounded-pill px-4 fw-semibold btn-sm">
+                Panel Pelanggan
+              </Link>
+            </div>
+          </div>
+
+          <div className="ab-footer-grid">
+            <div>
+              <h4>Produk</h4>
+              <ul>
+                <li><Link to="/digital-gifts">Digital Gift Katalog</Link></li>
+                <li><a href="#katalog">Kartu Ucapan AR 3D</a></li>
+                <li><a href="./reveal-date/">Reveal Date Video</a></li>
+                <li><Link to="/studio">Studio AR 3D</Link></li>
+                <li><a href="./car-ar.html?brand=atto3">AR Mobil SLAM</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Kartu AR Populer</h4>
+              <ul>
+                <li><a href="#simulasi-ar" onClick={() => handleSelectDemo("interactive")}>Interactive Gift AR</a></li>
+                <li><a href="#simulasi-ar" onClick={() => handleSelectDemo("birthday")}>Narra Birthday AR</a></li>
+                <li><a href="#simulasi-ar" onClick={() => handleSelectDemo("graduation")}>Narra Graduation AR</a></li>
+                <li><a href="#simulasi-ar" onClick={() => handleSelectDemo("songs")}>Songs For You AR</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Dashboard</h4>
+              <ul>
+                <li><Link to="/customer">Panel Pelanggan</Link></li>
+                <li><Link to="/admin">Panel Admin Toko</Link></li>
+                <li><a href="#harga">Daftar Harga</a></li>
+                <li><a href="#faq">Tanya Jawab</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Pembayaran</h4>
+              <ul>
+                <li><span>QRIS Mayar</span></li>
+                <li><span>Virtual Account Bank</span></li>
+                <li><span>OVO · DANA · ShopeePay</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="ab-footer-bottom">
+            <span>© 2026 Bingkay AR · All rights reserved.</span>
+            <span>Bahasa Indonesia</span>
           </div>
         </div>
       </footer>
 
-      {/* MODAL CHECKOUT MAYAR (TERHUBUNG KE API DATABASE) */}
+      {/* CHECKOUT MAYAR MODAL */}
       {checkoutOpen && (
-        <div className="modal d-block" style={{ background: "rgba(15,23,42,.55)" }} role="dialog" aria-modal="true">
-          <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-            <div className="modal-content border-0 shadow">
+        <div
+          className="modal d-block"
+          style={{ background: "rgba(15, 23, 42, 0.58)", backdropFilter: "blur(4px)" }}
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow-lg rounded-4">
               <div className="modal-header border-bottom">
-                <h2 className="h5 fw-bold mb-0">Buat Kartu &amp; Bayar via Mayar</h2>
-                <button type="button" className="btn-close" onClick={() => setCheckoutOpen(false)} aria-label="Tutup" />
+                <div>
+                  <h3 className="h6 fw-bold mb-0">Checkout Mayar · {selectedProduct.title}</h3>
+                  <div className="small text-secondary font-mono-num">
+                    {formatRupiah(selectedProduct.price)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn-close"
+                  aria-label="Tutup"
+                  onClick={() => setCheckoutOpen(false)}
+                />
               </div>
-              <div className="modal-body p-4">
-                {!createdOrder ? (
-                  <form onSubmit={handleSubmitOrder}>
-                    {orderError && <div className="alert alert-danger py-2 small">{orderError}</div>}
-                    <div className="row g-3">
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Nama Anda</label>
+
+              {createdOrder ? (
+                <div className="modal-body p-4">
+                  <div className="badge rounded-pill text-bg-primary mb-2">Pesanan Berhasil Dibuat</div>
+                  <h4 className="h5 fw-bold mb-1">{createdOrder.title}</h4>
+                  <p className="small text-secondary mb-3">
+                    Invoice <span className="font-mono-num">{createdOrder.invoice}</span> · Metode: {createdOrder.method}
+                  </p>
+                  <div className="mb-3">
+                    <label className="form-label small fw-semibold mb-1">Tautan Kartu AR</label>
+                    <input
+                      type="text"
+                      readOnly
+                      className="form-control form-control-sm font-mono-num"
+                      value={buildCardShareUrl(createdOrder.slug)}
+                    />
+                  </div>
+                  <div className="d-flex gap-2">
+                    <Link to={`/dashboard/checkout/${createdOrder.slug}`} className="btn btn-accent btn-sm flex-grow-1">
+                      Lanjut Bayar Mayar →
+                    </Link>
+                    <Link to={`/c/${createdOrder.slug}`} className="btn btn-outline-clean btn-sm flex-grow-1">
+                      Preview Kartu
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmitOrder}>
+                  <div className="modal-body p-4 d-flex flex-column gap-3">
+                    <div className="row g-2">
+                      <div className="col-6">
+                        <label className="form-label small fw-semibold mb-1">Nama Pembeli</label>
                         <input
                           type="text"
-                          className="form-control"
                           required
+                          className="form-control form-control-sm"
                           value={buyerName}
                           onChange={(e) => setBuyerName(e.target.value)}
-                          placeholder="Contoh: Rania Putri"
+                          placeholder="Nama kamu"
                         />
                       </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">WhatsApp</label>
+                      <div className="col-6">
+                        <label className="form-label small fw-semibold mb-1">WhatsApp</label>
                         <input
                           type="tel"
-                          className="form-control"
                           required
+                          className="form-control form-control-sm"
                           value={buyerWhatsapp}
                           onChange={(e) => setBuyerWhatsapp(e.target.value)}
-                          placeholder="0812-xxxx-xxxx"
+                          placeholder="0812..."
                         />
                       </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Email</label>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-6">
+                        <label className="form-label small fw-semibold mb-1">Email</label>
                         <input
                           type="email"
-                          className="form-control"
+                          className="form-control form-control-sm"
                           value={buyerEmail}
                           onChange={(e) => setBuyerEmail(e.target.value)}
                           placeholder="email@contoh.com"
                         />
                       </div>
-                      <div className="col-md-6">
-                        <label className="form-label small fw-semibold">Nama Penerima</label>
+                      <div className="col-6">
+                        <label className="form-label small fw-semibold mb-1">Nama Penerima</label>
                         <input
                           type="text"
-                          className="form-control"
                           required
+                          className="form-control form-control-sm"
                           value={modalRecipient}
                           onChange={(e) => setModalRecipient(e.target.value)}
                         />
                       </div>
-                      <div className="col-12">
-                        <label className="form-label small fw-semibold">Isi Ucapan</label>
-                        <textarea
-                          className="form-control"
-                          rows={2}
-                          required
-                          value={modalMessage}
-                          onChange={(e) => setModalMessage(e.target.value)}
-                        />
-                      </div>
-                      <div className="col-12">
-                        <label className="form-label small fw-semibold">Metode Pembayaran Mayar</label>
-                        <select
-                          className="form-select"
-                          value={paymentMethod}
-                          onChange={(e) => setPaymentMethod(e.target.value)}
-                        >
-                          <option value="QRIS Mayar">QRIS Mayar</option>
-                          <option value="Virtual Account BCA/BRI/Mandiri">Virtual Account</option>
-                          <option value="E-Wallet (OVO/DANA/ShopeePay)">E-Wallet</option>
-                        </select>
-                      </div>
                     </div>
-                    <div className="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                      <div>
-                        <div className="meta-line">Total Tagihan</div>
-                        <div className="font-mono-num fs-4 fw-bold">{formatRupiah(selectedProduct.price)}</div>
-                      </div>
-                      <button type="submit" className="btn btn-accent px-4" disabled={submittingOrder}>
-                        {submittingOrder ? "Menyimpan..." : "Buat Invoice Mayar"}
-                      </button>
+                    <div>
+                      <label className="form-label small fw-semibold mb-1">Ucapan / Pesan</label>
+                      <textarea
+                        rows={3}
+                        required
+                        className="form-control form-control-sm"
+                        value={modalMessage}
+                        onChange={(e) => setModalMessage(e.target.value)}
+                      />
                     </div>
-                  </form>
-                ) : (
-                  <div className="p-3 border rounded bg-light">
-                    <div className="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
-                      <div>
-                        <div className="meta-line">Invoice Tersimpan di Database</div>
-                        <div className="font-mono-num fw-bold fs-5">{createdOrder.invoice}</div>
-                      </div>
-                      <span className="badge text-bg-warning">Menunggu Pembayaran</span>
+                    <div>
+                      <label className="form-label small fw-semibold mb-1">Metode Pembayaran Mayar</label>
+                      <select
+                        className="form-select form-select-sm"
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                      >
+                        <option value="QRIS Mayar">QRIS Mayar</option>
+                        <option value="E-Wallet OVO / DANA">E-Wallet OVO / DANA</option>
+                        <option value="Virtual Account BCA">Virtual Account BCA</option>
+                      </select>
                     </div>
-                    <p className="small text-secondary mb-3">
-                      Kartu <strong>{createdOrder.title}</strong> untuk <strong>{createdOrder.recipient}</strong> sudah
-                      dibuat dengan tautan dinamis:
-                      <br />
-                      <code className="user-select-all">{buildCardShareUrl(createdOrder.slug)}</code>
-                    </p>
-                    <div className="d-flex flex-wrap gap-2">
-                      <Link to={`/c/${createdOrder.slug}`} className="btn btn-accent btn-sm px-3 py-2">
-                        Buka Kartu AR
-                      </Link>
-                      <Link to="/customer" className="btn btn-outline-clean btn-sm px-3 py-2">
-                        Panel Pelanggan
-                      </Link>
-                      <Link to="/admin" className="btn btn-outline-clean btn-sm px-3 py-2">
-                        Aktifkan di Admin
-                      </Link>
-                    </div>
+                    {orderError && <div className="alert alert-danger py-2 small mb-0">{orderError}</div>}
                   </div>
-                )}
-              </div>
+                  <div className="modal-footer border-top">
+                    <button type="button" className="btn btn-outline-clean btn-sm" onClick={() => setCheckoutOpen(false)}>
+                      Batal
+                    </button>
+                    <button type="submit" className="btn btn-accent btn-sm" disabled={submittingOrder}>
+                      {submittingOrder ? "Memproses…" : `Bayar ${formatRupiah(selectedProduct.price)}`}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

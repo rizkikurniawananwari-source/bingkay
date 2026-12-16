@@ -1,16 +1,16 @@
 /* Digital Gifts Catalog Dashboard — 100% layout clone in Bingkay AR design system */
 .dg-shell {
-  --dg-bg: #fbf9f5;
-  --dg-subtle: #f3efe7;
+  --dg-bg: #fbfcff;
+  --dg-subtle: #f5f8fc;
   --dg-card: #ffffff;
-  --dg-border: #e6e0d5;
-  --dg-border-strong: #d5cdc0;
-  --dg-ink: #202d28;
-  --dg-ink-2: #56655e;
-  --dg-ink-3: #748078;
-  --dg-accent: #286b5b;
-  --dg-accent-hover: #1e5347;
-  --dg-accent-soft: #e7f2ee;
+  --dg-border: #e2e8f0;
+  --dg-border-strong: #cbd5e1;
+  --dg-ink: #0f172a;
+  --dg-ink-2: #475569;
+  --dg-ink-3: #64748b;
+  --dg-accent: #2563eb;
+  --dg-accent-hover: #1d4ed8;
+  --dg-accent-soft: #eff6ff;
   min-height: 100vh;
   background: var(--dg-bg);
   color: var(--dg-ink);
@@ -26,7 +26,7 @@
   z-index: 40;
   height: 58px;
   padding: 0 16px;
-  background: rgba(251, 249, 245, 0.94);
+  background: rgba(251, 252, 255, 0.94);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--dg-border);
@@ -227,7 +227,7 @@
 }
 
 .dg-nav-item:hover {
-  background: rgba(40, 107, 91, 0.08);
+  background: rgba(37, 99, 235, 0.08);
   color: var(--dg-ink);
 }
 
@@ -307,7 +307,7 @@
 
 .dg-search-input:focus {
   border-color: var(--dg-accent);
-  box-shadow: 0 0 0 3px rgba(40, 107, 91, 0.14);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
 }
 
 .dg-search-clear {
@@ -407,7 +407,7 @@
   z-index: 2;
   padding: 3px 9px;
   border-radius: 9999px;
-  background: rgba(32, 45, 40, 0.86);
+  background: rgba(37, 99, 235, 0.92);
   color: #ffffff;
   font-family: "JetBrains Mono", monospace;
   font-size: 10.5px;
@@ -507,14 +507,14 @@
 }
 
 .dg-btn-primary {
-  background: var(--dg-accent);
-  border: 1px solid var(--dg-accent);
+  background: #0f172a;
+  border: 1px solid #0f172a;
   color: #ffffff;
 }
 
 .dg-btn-primary:hover {
-  background: var(--dg-accent-hover);
-  border-color: var(--dg-accent-hover);
+  background: var(--dg-accent);
+  border-color: var(--dg-accent);
 }
 
 /* Modal Backdrop & 2-Column Live Preview Dialog */
@@ -848,7 +848,7 @@
   font-family: "Fraunces", Georgia, serif;
   font-style: italic;
   font-size: 13px;
-  color: #286b5b;
+  color: #2563eb;
 }
 
 .dg-p-navrow {
@@ -862,7 +862,7 @@
   margin-top: 8px;
   height: 126px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #e7f2ee, #f3efe7);
+  background: linear-gradient(135deg, #eff6ff, #f5f8fc);
   border: 1px dashed #b9c9c2;
   display: flex;
   align-items: center;
@@ -916,7 +916,7 @@
   font-weight: 700;
   font-size: 12px;
   padding-top: 8px;
-  color: #286b5b;
+  color: #2563eb;
 }
 
 .dg-receipt-note {

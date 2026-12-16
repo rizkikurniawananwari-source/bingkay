@@ -197,6 +197,25 @@
       "views_count": 0,
       "created_at": "2026-12-15T10:41:20.278Z",
       "updated_at": "2026-12-15T10:41:20.278Z"
+    },
+    {
+      "id": 5,
+      "invoice": "MYR-KRT-125506",
+      "slug": "dinda-qa-test-5506",
+      "title": "Interactive Gift AR",
+      "demo_key": "interactive",
+      "price": 38000,
+      "buyer_name": "Rania Putri",
+      "buyer_whatsapp": "0812-3456-7890",
+      "buyer_email": "rania@bingkay.ar",
+      "recipient": "Dinda QA Test",
+      "message": "Ada kejutan kecil buat kamu. Masukkan PIN rahasia kita lalu buka kartunya ya!",
+      "music": "Audio Bawaan Tema",
+      "method": "QRIS Mayar",
+      "status": "active",
+      "views_count": 6,
+      "created_at": "2026-12-16T01:47:24.905Z",
+      "updated_at": "2026-12-16T01:47:32.516Z"
     }
   ],
   "settings": {

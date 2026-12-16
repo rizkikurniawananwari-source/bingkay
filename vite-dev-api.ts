@@ -106,6 +106,19 @@ export function bingkayDevApiPlugin(): Plugin {
   return {
     name: "bingkay-dev-api",
     configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const rawUrl = req.url || "/";
+        const qIdx = rawUrl.indexOf("?");
+        const pathname = qIdx >= 0 ? rawUrl.slice(0, qIdx) : rawUrl;
+        const qs = qIdx >= 0 ? rawUrl.slice(qIdx) : "";
+        if (pathname === "/reveal-date" || pathname === "/reveal-date/") {
+          req.url = `/reveal-date/index.html${qs}`;
+        } else if (pathname === "/reveal-date/buat" || pathname === "/reveal-date/buat/") {
+          req.url = `/reveal-date/buat/index.html${qs}`;
+        }
+        next();
+      });
+
       server.middlewares.use("/api", async (req, res) => {
         const url = new URL(req.url || "/", "http://localhost");
         const route = url.pathname.replace(/\/+$/, "") || "/";
@@ -221,8 +234,10 @@ export function bingkayDevApiPlugin(): Plugin {
         if (cardMatch && method === "GET") {
           const card = db.orders.find((o) => o.slug === cardMatch[1]);
           if (!card) return send({ error: "Kartu AR tidak ditemukan" }, 404);
-          card.views_count += 1;
-          writeDb(db);
+          if (url.searchParams.get("preview") !== "1") {
+            card.views_count += 1;
+            writeDb(db);
+          }
           return send({ card });
         }
 

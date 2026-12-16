@@ -189,16 +189,18 @@ export const api = {
       }
     ),
 
-  getCardBySlug: (slug: string) =>
+  getCardBySlug: (slug: string, options?: { preview?: boolean }) =>
     requestWithFallback<{ card: OrderItem }>(
-      `/cards/${encodeURIComponent(slug)}`,
+      `/cards/${encodeURIComponent(slug)}${options?.preview ? "?preview=1" : ""}`,
       undefined,
       () => {
         const db = readFallback();
         const card = db.orders.find((o) => o.slug === slug);
         if (!card) throw new Error("Kartu AR tidak ditemukan");
-        card.views_count += 1;
-        writeFallback(db);
+        if (!options?.preview) {
+          card.views_count += 1;
+          writeFallback(db);
+        }
         return { card };
       }
     ),
