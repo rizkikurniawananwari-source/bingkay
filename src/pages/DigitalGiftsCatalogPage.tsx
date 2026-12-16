@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { ArCardStage, type ArCardStageHandle } from "../components/ArCardStage";
 import { DigitalGiftCover } from "../components/DigitalGiftCover";
 import { DigitalGiftPreviewPhone } from "../components/DigitalGiftPreviewPhone";
+import { Studio3dPreview } from "../components/Studio3dPreview";
 import { api, buildCardShareUrl } from "../lib/api";
+import { arAudio } from "../lib/ar-audio";
+import { getCardInteractionMeta } from "../lib/card-ornament";
 import {
   DIGITAL_GIFTS,
   formatIdr,
@@ -11,14 +15,15 @@ import {
   type DigitalGiftSlug,
   type GiftFilterKey,
 } from "../lib/digital-gifts";
-import type { OrderItem } from "../types";
+import { getPreset } from "../lib/presets";
+import type { CatalogItem, DemoKey, OrderItem } from "../types";
 import "../styles/digital-gifts.css";
 
 type SidebarSection = "katalog" | "gift-saya" | "pembayaran";
 
 interface SavedDigitalGift {
   id: string;
-  slug: DigitalGiftSlug;
+  slug: string;
   title: string;
   recipient: string;
   sender: string;
@@ -28,6 +33,10 @@ interface SavedDigitalGift {
   shareSlug?: string;
   createdAt: string;
 }
+
+type UnifiedCatalogEntry =
+  | { kind: "digital"; slug: string; gift: DigitalGiftItem }
+  | { kind: "ar"; slug: string; item: CatalogItem; categories: GiftFilterKey[] };
 
 const MY_GIFTS_KEY = "bingkay.digital_gifts.v1";
 
@@ -40,6 +49,37 @@ function loadMyGifts(): SavedDigitalGift[] {
   } catch {
     return [];
   }
+}
+
+function mapArCategories(item: CatalogItem): GiftFilterKey[] {
+  const cats: GiftFilterKey[] = ["ar-gift", "pakai-foto"];
+  switch (item.demo_key) {
+    case "birthday":
+      cats.push("ulang-tahun", "seru-seruan", "pakai-lagu");
+      break;
+    case "graduation":
+      cats.push("terima-kasih", "seru-seruan");
+      break;
+    case "festive":
+      cats.push("terima-kasih", "anniversary", "pakai-lagu");
+      break;
+    case "sorry":
+      cats.push("minta-maaf", "ungkapin-perasaan", "kangen", "pakai-lagu");
+      break;
+    case "songs":
+      cats.push("anniversary", "ungkapin-perasaan", "kangen", "pakai-lagu");
+      break;
+    case "receipt":
+      cats.push("anniversary", "seru-seruan");
+      break;
+    case "memory":
+      cats.push("anniversary", "kangen");
+      break;
+    default:
+      cats.push("ulang-tahun", "anniversary", "ungkapin-perasaan", "terima-kasih", "pakai-lagu");
+      break;
+  }
+  return cats;
 }
 
 export function DigitalGiftsCatalogPage() {
@@ -55,36 +95,65 @@ export function DigitalGiftsCatalogPage() {
   const [activeFilter, setActiveFilter] = useState<GiftFilterKey>("all");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Saved gifts & orders
+  // Real Bingkay AR products from existing catalog API
+  const [arCatalog, setArCatalog] = useState<CatalogItem[]>([]);
   const [myGifts, setMyGifts] = useState<SavedDigitalGift[]>(loadMyGifts);
   const [orders, setOrders] = useState<OrderItem[]>([]);
 
-  // Builder / Checkout modal state
-  const [builderGift, setBuilderGift] = useState<DigitalGiftItem | null>(null);
+  // Live 3D / AR state for real AR product preview & builder
+  const [arPreviewOpened, setArPreviewOpened] = useState(false);
+  const [arCameraRunning, setArCameraRunning] = useState(false);
+  const arStageRef = useRef<ArCardStageHandle>(null);
+
+  // Builder / Checkout modal state (supports both Digital Gift & real AR product)
+  const [builderEntry, setBuilderEntry] = useState<UnifiedCatalogEntry | null>(null);
   const [bRecipient, setBRecipient] = useState("");
   const [bSender, setBSender] = useState("");
   const [bMessage, setBMessage] = useState("");
   const [bThemeIdx, setBThemeIdx] = useState(0);
   const [bBuyerWa, setBBuyerWa] = useState("");
-  const [bBuyerEmail, setBBuyerEmail] = useState("");
   const [bMethod, setBMethod] = useState("QRIS Mayar");
   const [bSubmitting, setBSubmitting] = useState(false);
   const [bCreatedOrder, setBCreatedOrder] = useState<OrderItem | null>(null);
   const [bError, setBError] = useState<string | null>(null);
 
-  const previewSlug = searchParams.get("catalog") as DigitalGiftSlug | null;
-  const previewGift = useMemo(
-    () => DIGITAL_GIFTS.find((g) => g.slug === previewSlug) || null,
-    [previewSlug]
-  );
-
   useEffect(() => {
     document.title = "Mau ngasih kado apa? | Bingkay AR";
+    api
+      .getCatalog()
+      .then((res) => setArCatalog(res.items))
+      .catch(() => {});
     api
       .getOrders()
       .then((res) => setOrders(res.orders))
       .catch(() => {});
   }, []);
+
+  const allEntries = useMemo<UnifiedCatalogEntry[]>(() => {
+    const digitalEntries: UnifiedCatalogEntry[] = DIGITAL_GIFTS.map((gift) => ({
+      kind: "digital",
+      slug: gift.slug,
+      gift,
+    }));
+    const arEntries: UnifiedCatalogEntry[] = arCatalog.map((item) => ({
+      kind: "ar",
+      slug: `ar-${item.slug}`,
+      item,
+      categories: mapArCategories(item),
+    }));
+    return [...digitalEntries, ...arEntries];
+  }, [arCatalog]);
+
+  const previewSlug = searchParams.get("catalog");
+  const previewEntry = useMemo(
+    () => allEntries.find((e) => e.slug === previewSlug) || null,
+    [allEntries, previewSlug]
+  );
+
+  useEffect(() => {
+    setArPreviewOpened(false);
+    arAudio.stopLoop();
+  }, [previewSlug, builderEntry]);
 
   // Keyboard shortcuts: Ctrl+B (sidebar), Ctrl+K (search), Escape (close modals)
   useEffect(() => {
@@ -99,8 +168,8 @@ export function DigitalGiftsCatalogPage() {
       } else if (e.key === "Escape") {
         setSwitcherOpen(false);
         setGuideOpen(false);
-        if (builderGift) {
-          setBuilderGift(null);
+        if (builderEntry) {
+          setBuilderEntry(null);
         } else if (previewSlug) {
           setSearchParams((prev) => {
             const next = new URLSearchParams(prev);
@@ -112,19 +181,23 @@ export function DigitalGiftsCatalogPage() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [builderGift, previewSlug, setSearchParams]);
+  }, [builderEntry, previewSlug, setSearchParams]);
 
-  const filteredGifts = useMemo(() => {
+  const filteredEntries = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return DIGITAL_GIFTS.filter((item) => {
-      const matchFilter = activeFilter === "all" || item.categories.includes(activeFilter);
-      const hay = `${item.title} ${item.description} ${item.keywords}`.toLowerCase();
+    return allEntries.filter((entry) => {
+      const cats = entry.kind === "digital" ? entry.gift.categories : entry.categories;
+      const matchFilter = activeFilter === "all" || cats.includes(activeFilter);
+      const hay =
+        entry.kind === "digital"
+          ? `${entry.gift.title} ${entry.gift.description} ${entry.gift.keywords}`.toLowerCase()
+          : `${entry.item.title} ${entry.item.kicker} ${entry.item.description} ${entry.item.features} ar 3d`.toLowerCase();
       const matchSearch = !q || hay.includes(q);
       return matchFilter && matchSearch;
     });
-  }, [activeFilter, searchQuery]);
+  }, [allEntries, activeFilter, searchQuery]);
 
-  const openPreview = (slug: DigitalGiftSlug) => {
+  const openPreview = (slug: string) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.set("catalog", slug);
@@ -133,6 +206,7 @@ export function DigitalGiftsCatalogPage() {
   };
 
   const closePreview = () => {
+    arAudio.stopLoop();
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
       next.delete("catalog");
@@ -140,12 +214,19 @@ export function DigitalGiftsCatalogPage() {
     });
   };
 
-  const openBuilder = (gift: DigitalGiftItem) => {
+  const openBuilder = (entry: UnifiedCatalogEntry) => {
     closePreview();
-    setBuilderGift(gift);
-    setBRecipient(gift.defaultRecipient);
-    setBSender(gift.defaultSender);
-    setBMessage(gift.defaultMessage);
+    setBuilderEntry(entry);
+    if (entry.kind === "digital") {
+      setBRecipient(entry.gift.defaultRecipient);
+      setBSender(entry.gift.defaultSender);
+      setBMessage(entry.gift.defaultMessage);
+    } else {
+      const preset = getPreset(entry.item.demo_key);
+      setBRecipient("Sahabat Spesial");
+      setBSender("Pengirim Bingkay");
+      setBMessage(preset.defaultMessage);
+    }
     setBThemeIdx(0);
     setBCreatedOrder(null);
     setBError(null);
@@ -153,34 +234,47 @@ export function DigitalGiftsCatalogPage() {
 
   const handleSaveAndOrder = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!builderGift) return;
+    if (!builderEntry) return;
     setBSubmitting(true);
     setBError(null);
     try {
+      const title =
+        builderEntry.kind === "digital"
+          ? `${builderEntry.gift.title} · Digital Gift`
+          : builderEntry.item.title;
+      const demoKey =
+        builderEntry.kind === "digital" ? builderEntry.gift.demoKey : builderEntry.item.demo_key;
+      const price =
+        builderEntry.kind === "digital" ? builderEntry.gift.price : builderEntry.item.price;
+
       const res = await api.createOrder({
-        title: `${builderGift.title} · Digital Gift`,
-        demo_key: builderGift.demoKey,
-        price: builderGift.price,
+        title,
+        demo_key: demoKey,
+        price,
         buyer_name: bSender.trim() || "Pengirim Bingkay",
         buyer_whatsapp: bBuyerWa.trim() || "-",
-        buyer_email: bBuyerEmail.trim() || "gift@bingkay.ar",
-        recipient: bRecipient.trim() || builderGift.defaultRecipient,
-        message: bMessage.trim() || builderGift.defaultMessage,
-        music: "Audio Bawaan Digital Gift",
+        buyer_email: "gift@bingkay.ar",
+        recipient: bRecipient.trim() || "Sahabat Spesial",
+        message: bMessage.trim(),
+        music: "Audio Bawaan Tema",
         method: bMethod,
       });
 
       const saved: SavedDigitalGift = {
         id: `dg-${Date.now()}`,
-        slug: builderGift.slug,
-        title: builderGift.title,
-        recipient: bRecipient.trim() || builderGift.defaultRecipient,
-        sender: bSender.trim() || builderGift.defaultSender,
-        message: bMessage.trim() || builderGift.defaultMessage,
-        price: builderGift.price,
+        slug: builderEntry.slug,
+        title,
+        recipient: bRecipient.trim() || "Sahabat Spesial",
+        sender: bSender.trim() || "Pengirim Bingkay",
+        message: bMessage.trim(),
+        price,
         status: "active",
         shareSlug: res.order.slug,
-        createdAt: new Date().toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }),
+        createdAt: new Date().toLocaleDateString("id-ID", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        }),
       };
       const nextGifts = [saved, ...myGifts].slice(0, 20);
       setMyGifts(nextGifts);
@@ -191,16 +285,49 @@ export function DigitalGiftsCatalogPage() {
       setOrders((prev) => [res.order, ...prev]);
       setBCreatedOrder(res.order);
     } catch (err) {
-      setBError(err instanceof Error ? err.message : "Gagal membuat kado digital.");
+      setBError(err instanceof Error ? err.message : "Gagal membuat kado.");
     } finally {
       setBSubmitting(false);
     }
   };
 
-  const activeTheme = builderGift?.themes[bThemeIdx] || builderGift?.themes[0];
+  const toggleArPreviewInteraction = (demoKey: DemoKey) => {
+    if (arPreviewOpened) {
+      setArPreviewOpened(false);
+      arAudio.playResetTick();
+    } else {
+      setArPreviewOpened(true);
+      arAudio.playThemeReveal(demoKey);
+    }
+  };
+
+  const activeDigitalTheme =
+    builderEntry?.kind === "digital"
+      ? builderEntry.gift.themes[bThemeIdx] || builderEntry.gift.themes[0]
+      : null;
+
+  const activeArDemoKey: DemoKey =
+    previewEntry?.kind === "ar"
+      ? getPreset(previewEntry.item.demo_key).key
+      : builderEntry?.kind === "ar"
+        ? getPreset(builderEntry.item.demo_key).key
+        : "interactive";
 
   return (
     <div className="dg-shell">
+      {/* Hidden WebAR Camera Launcher for real AR product previews */}
+      <div style={{ position: "fixed", width: 0, height: 0, overflow: "hidden", pointerEvents: "none" }} aria-hidden="true">
+        <ArCardStage
+          ref={arStageRef}
+          presetKey={activeArDemoKey}
+          recipient={bRecipient || "Sahabat Spesial"}
+          message={bMessage || getPreset(activeArDemoKey).defaultMessage}
+          footerText="bingkay.ar"
+          previewActive={false}
+          onSessionChange={setArCameraRunning}
+        />
+      </div>
+
       {/* TOP BAR */}
       <header className="dg-topbar">
         <div className="dg-topbar-left">
@@ -245,11 +372,11 @@ export function DigitalGiftsCatalogPage() {
             {switcherOpen && (
               <div className="dg-switcher-menu" role="menu">
                 <Link to="/digital-gifts" className="dg-switcher-item active" onClick={() => setSwitcherOpen(false)}>
-                  <span>Digital Gift</span>
+                  <span>Digital Gift &amp; AR</span>
                   <span>✓</span>
                 </Link>
                 <Link to="/" className="dg-switcher-item" onClick={() => setSwitcherOpen(false)}>
-                  <span>Kartu Ucapan AR</span>
+                  <span>Beranda Bingkay AR</span>
                 </Link>
                 <Link to="/studio" className="dg-switcher-item" onClick={() => setSwitcherOpen(false)}>
                   <span>Studio AR 3D</span>
@@ -276,7 +403,7 @@ export function DigitalGiftsCatalogPage() {
               <circle cx="11" cy="11" r="8" />
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
-            <span>Cari kado, menu, panduan…</span>
+            <span>Cari kado, AR 3D, panduan…</span>
             <span className="dg-cmd-kbd">Ctrl K</span>
           </button>
 
@@ -304,7 +431,7 @@ export function DigitalGiftsCatalogPage() {
       <div className="dg-body">
         {sidebarOpen && (
           <aside className="dg-sidebar" aria-label="Menu Digital Gift">
-            <div className="dg-sidebar-title">Digital Gift</div>
+            <div className="dg-sidebar-title">Digital Gift &amp; AR</div>
 
             <button
               type="button"
@@ -372,7 +499,7 @@ export function DigitalGiftsCatalogPage() {
             <>
               <h1 className="dg-heading">Mau ngasih kado apa?</h1>
               <p className="dg-subtitle">
-                Bayar sekali per gift · aktif 3 bulan · bisa diedit kapan aja selama aktif.
+                Bayar sekali per gift · aktif 3 bulan · bisa diedit kapan aja selama aktif. Termasuk produk AR 3D Bingkay AR.
               </p>
 
               {/* Search Bar */}
@@ -395,7 +522,7 @@ export function DigitalGiftsCatalogPage() {
                   ref={searchInputRef}
                   type="search"
                   className="dg-search-input"
-                  placeholder="Cari kado: ulang tahun, lagu, maaf…"
+                  placeholder="Cari kado: ulang tahun, AR 3D, wisuda, lagu, maaf…"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -415,6 +542,12 @@ export function DigitalGiftsCatalogPage() {
               <nav className="dg-filters" aria-label="Saring kado">
                 {GIFT_FILTERS.map((f) => {
                   const active = activeFilter === f.key;
+                  const count =
+                    f.key === "all"
+                      ? allEntries.length
+                      : f.key === "ar-gift"
+                        ? arCatalog.length
+                        : null;
                   return (
                     <button
                       key={f.key}
@@ -423,16 +556,16 @@ export function DigitalGiftsCatalogPage() {
                       onClick={() => setActiveFilter(f.key)}
                     >
                       <span>{f.label}</span>
-                      {f.key === "all" && <span className="dg-chip-count">{DIGITAL_GIFTS.length}</span>}
+                      {count !== null && <span className="dg-chip-count">{count}</span>}
                     </button>
                   );
                 })}
               </nav>
 
               {/* Catalog Grid */}
-              {filteredGifts.length === 0 ? (
+              {filteredEntries.length === 0 ? (
                 <div className="bg-white border rounded-4 p-5 text-center">
-                  <p className="mb-3 text-secondary">Tidak ada template kado digital yang cocok dengan pencarianmu.</p>
+                  <p className="mb-3 text-secondary">Tidak ada template kado yang cocok dengan pencarianmu.</p>
                   <button
                     type="button"
                     className="dg-btn-outline px-4"
@@ -441,49 +574,116 @@ export function DigitalGiftsCatalogPage() {
                       setActiveFilter("all");
                     }}
                   >
-                    Tampilkan semua 8 kado
+                    Tampilkan semua ({allEntries.length})
                   </button>
                 </div>
               ) : (
                 <div className="gift-catalog-grid">
-                  {filteredGifts.map((gift) => (
-                    <article className="dg-card" key={gift.slug}>
-                      <button
-                        type="button"
-                        className="dg-card-thumb"
-                        aria-label={`Lihat contoh ${gift.title}`}
-                        onClick={() => openPreview(gift.slug)}
-                      >
-                        {gift.isAr && <span className="dg-ar-badge">AR 3D</span>}
-                        <DigitalGiftCover slug={gift.slug} />
-                      </button>
+                  {filteredEntries.map((entry) => {
+                    if (entry.kind === "digital") {
+                      const gift = entry.gift;
+                      return (
+                        <article className="dg-card" key={entry.slug}>
+                          <button
+                            type="button"
+                            className="dg-card-thumb"
+                            aria-label={`Lihat contoh ${gift.title}`}
+                            onClick={() => openPreview(entry.slug)}
+                          >
+                            <DigitalGiftCover slug={gift.slug as DigitalGiftSlug} />
+                          </button>
+                          <div className="dg-card-body">
+                            <h3 className="dg-card-title">{gift.title}</h3>
+                            <p className="dg-card-desc">{gift.description}</p>
+                            <div className="dg-card-prices">
+                              <span className="dg-price-old">{formatIdr(gift.originalPrice)}</span>
+                              <span className="dg-price-now">{formatIdr(gift.price)}</span>
+                            </div>
+                            <div className="dg-card-actions">
+                              <button
+                                type="button"
+                                className="dg-btn-outline"
+                                onClick={() => openPreview(entry.slug)}
+                              >
+                                Contoh
+                              </button>
+                              <button
+                                type="button"
+                                className="dg-btn-primary"
+                                onClick={() => openBuilder(entry)}
+                              >
+                                Pakai
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      );
+                    }
 
-                      <div className="dg-card-body">
-                        <h3 className="dg-card-title">{gift.title}</h3>
-                        <p className="dg-card-desc">{gift.description}</p>
-                        <div className="dg-card-prices">
-                          <span className="dg-price-old">{formatIdr(gift.originalPrice)}</span>
-                          <span className="dg-price-now">{formatIdr(gift.price)}</span>
+                    // Real existing Bingkay AR catalog product
+                    const item = entry.item;
+                    const preset = getPreset(item.demo_key);
+                    return (
+                      <article className="dg-card" key={entry.slug}>
+                        <button
+                          type="button"
+                          className="dg-card-thumb"
+                          aria-label={`Lihat contoh 3D AR ${item.title}`}
+                          onClick={() => openPreview(entry.slug)}
+                        >
+                          <span className="dg-ar-badge">AR 3D</span>
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.title}
+                              className="dg-cover-svg"
+                              loading="lazy"
+                            />
+                          ) : (
+                            <div
+                              className="w-100 h-100 d-flex flex-column align-items-center justify-content-center p-3 text-center"
+                              style={{
+                                background: `linear-gradient(150deg, ${preset.theme.paper}, #f3efe7)`,
+                              }}
+                            >
+                              <div
+                                className="font-display fw-bold"
+                                style={{ fontSize: 17, color: preset.theme.ink }}
+                              >
+                                {item.title}
+                              </div>
+                              <div className="small text-secondary mt-1" style={{ fontSize: 11.5 }}>
+                                {item.features}
+                              </div>
+                            </div>
+                          )}
+                        </button>
+                        <div className="dg-card-body">
+                          <h3 className="dg-card-title">{item.title}</h3>
+                          <p className="dg-card-desc">{item.description}</p>
+                          <div className="dg-card-prices">
+                            <span className="dg-price-now">{formatIdr(item.price)}</span>
+                          </div>
+                          <div className="dg-card-actions">
+                            <button
+                              type="button"
+                              className="dg-btn-outline"
+                              onClick={() => openPreview(entry.slug)}
+                            >
+                              Contoh
+                            </button>
+                            <button
+                              type="button"
+                              className="dg-btn-primary"
+                              onClick={() => openBuilder(entry)}
+                            >
+                              Pakai
+                            </button>
+                          </div>
                         </div>
-                        <div className="dg-card-actions">
-                          <button
-                            type="button"
-                            className="dg-btn-outline"
-                            onClick={() => openPreview(gift.slug)}
-                          >
-                            Contoh
-                          </button>
-                          <button
-                            type="button"
-                            className="dg-btn-primary"
-                            onClick={() => openBuilder(gift)}
-                          >
-                            Pakai
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -492,10 +692,10 @@ export function DigitalGiftsCatalogPage() {
           {section === "gift-saya" && (
             <>
               <h1 className="dg-heading">Gift saya</h1>
-              <p className="dg-subtitle">Daftar kado digital yang sudah kamu buat di Bingkay AR.</p>
+              <p className="dg-subtitle">Daftar kado digital &amp; kartu AR yang sudah kamu buat di Bingkay AR.</p>
               {myGifts.length === 0 ? (
                 <div className="bg-white border rounded-4 p-5 text-center">
-                  <p className="text-secondary mb-3">Belum ada Digital Gift yang kamu buat. Pilih template dulu yuk!</p>
+                  <p className="text-secondary mb-3">Belum ada gift yang kamu buat. Pilih template dulu yuk!</p>
                   <button type="button" className="dg-btn-primary px-4" onClick={() => setSection("katalog")}>
                     Jelajahi Katalog Kado
                   </button>
@@ -587,89 +787,183 @@ export function DigitalGiftsCatalogPage() {
       </div>
 
       {/* LIVE PREVIEW MODAL ("Contoh") */}
-      {previewGift && (
+      {previewEntry && (
         <div
           className="dg-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Contoh ${previewGift.title}`}
+          aria-label={`Contoh ${previewEntry.kind === "digital" ? previewEntry.gift.title : previewEntry.item.title}`}
           onClick={(e) => {
             if (e.target === e.currentTarget) closePreview();
           }}
         >
           <div className="dg-modal">
-            <div className="dg-modal-head">
-              <div>
-                <h2 className="dg-modal-title">{previewGift.title}</h2>
-                <p className="dg-modal-sub">{previewGift.durationLabel}</p>
-              </div>
-              <button type="button" className="dg-modal-close" aria-label="Tutup" onClick={closePreview}>
-                ×
-              </button>
-            </div>
+            {previewEntry.kind === "digital" ? (
+              <>
+                <div className="dg-modal-head">
+                  <div>
+                    <h2 className="dg-modal-title">{previewEntry.gift.title}</h2>
+                    <p className="dg-modal-sub">{previewEntry.gift.durationLabel}</p>
+                  </div>
+                  <button type="button" className="dg-modal-close" aria-label="Tutup" onClick={closePreview}>
+                    ×
+                  </button>
+                </div>
 
-            <div className="dg-modal-grid">
-              <div>
-                <DigitalGiftPreviewPhone gift={previewGift} />
-                <div className="dg-phone-caption">Contoh live, bisa diklik kayak penerima</div>
-              </div>
+                <div className="dg-modal-grid">
+                  <div>
+                    <DigitalGiftPreviewPhone gift={previewEntry.gift} />
+                    <div className="dg-phone-caption">Contoh live, bisa diklik kayak penerima</div>
+                  </div>
 
-              <div>
-                <h3 className="dg-feature-heading">Yang bisa kamu isi</h3>
-                <ul className="dg-feature-list">
-                  {previewGift.customizableItems.map((feat) => (
-                    <li key={feat}>{feat}</li>
-                  ))}
-                  <li><strong>{previewGift.templateSummary}</strong></li>
-                </ul>
+                  <div>
+                    <h3 className="dg-feature-heading">Yang bisa kamu isi</h3>
+                    <ul className="dg-feature-list">
+                      {previewEntry.gift.customizableItems.map((feat) => (
+                        <li key={feat}>{feat}</li>
+                      ))}
+                      <li><strong>{previewEntry.gift.templateSummary}</strong></li>
+                    </ul>
 
-                <button
-                  type="button"
-                  className="dg-cta-full"
-                  onClick={() => openBuilder(previewGift)}
-                >
-                  Mulai bikin · gratis sampai kirim
-                </button>
-                {previewGift.isAr && (
-                  <Link
-                    to="/studio"
-                    className="dg-btn-outline w-100 mt-2 text-decoration-none"
-                    style={{ height: 42 }}
-                  >
-                    Coba di Studio AR 3D ↗
-                  </Link>
-                )}
-                <p className="dg-cta-note">Bikin &amp; preview gratis. Bayarnya nanti pas kirim.</p>
-              </div>
-            </div>
+                    <button
+                      type="button"
+                      className="dg-cta-full"
+                      onClick={() => openBuilder(previewEntry)}
+                    >
+                      Mulai bikin · gratis sampai kirim
+                    </button>
+                    <p className="dg-cta-note">Bikin &amp; preview gratis. Bayarnya nanti pas kirim.</p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              (() => {
+                const item = previewEntry.item;
+                const preset = getPreset(item.demo_key);
+                const meta = getCardInteractionMeta(preset.key);
+                const featureList = item.features.split("·").map((s) => s.trim()).filter(Boolean);
+                return (
+                  <>
+                    <div className="dg-modal-head">
+                      <div>
+                        <h2 className="dg-modal-title">{item.title}</h2>
+                        <p className="dg-modal-sub">{preset.tag} · {formatIdr(item.price)}</p>
+                      </div>
+                      <button type="button" className="dg-modal-close" aria-label="Tutup" onClick={closePreview}>
+                        ×
+                      </button>
+                    </div>
+
+                    <div className="dg-modal-grid">
+                      <div>
+                        <div
+                          className="dg-phone-frame p-0"
+                          style={{ background: "#16221e", overflow: "hidden" }}
+                        >
+                          <div style={{ width: "100%", height: 400, position: "relative" }}>
+                            <Studio3dPreview
+                              design={{
+                                presetKey: preset.key,
+                                ornamentKey: preset.key,
+                                recipient: "Sahabat Spesial",
+                                message: preset.defaultMessage,
+                                footerText: "Dibuat dengan Bingkay AR",
+                                paperColor: preset.theme.paper,
+                                inkColor: preset.theme.ink,
+                                revealLocked: true,
+                              }}
+                              opened={arPreviewOpened}
+                              onToggleOpen={() => toggleArPreviewInteraction(preset.key)}
+                              autoRotate={false}
+                              backdrop="dark"
+                              resetSignal={0}
+                            />
+                          </div>
+                          <div className="p-2 bg-white border-top d-flex gap-2">
+                            <button
+                              type="button"
+                              className="dg-btn-primary flex-grow-1"
+                              style={{ height: 36, fontSize: 12.5 }}
+                              onClick={() => toggleArPreviewInteraction(preset.key)}
+                            >
+                              {arPreviewOpened ? meta.resetLabel : meta.actionLabel}
+                            </button>
+                          </div>
+                        </div>
+                        <div className="dg-phone-caption">Model 3D GLB asli · seret untuk putar, klik untuk animasi</div>
+                      </div>
+
+                      <div>
+                        <h3 className="dg-feature-heading">Yang ada di produk AR ini</h3>
+                        <ul className="dg-feature-list">
+                          <li>{preset.caption}</li>
+                          <li>{preset.sub}</li>
+                          {featureList.map((feat) => (
+                            <li key={feat}>{feat}</li>
+                          ))}
+                          <li><strong>WebAR Kamera 3D + Link &amp; QR Siap Cetak</strong></li>
+                        </ul>
+
+                        <button
+                          type="button"
+                          className="dg-cta-full"
+                          onClick={() => openBuilder(previewEntry)}
+                        >
+                          Mulai bikin · {formatIdr(item.price)}
+                        </button>
+                        <button
+                          type="button"
+                          className="dg-btn-outline w-100 mt-2"
+                          style={{ height: 42 }}
+                          disabled={arCameraRunning}
+                          onClick={() => void arStageRef.current?.start()}
+                        >
+                          {arCameraRunning ? "Kamera AR Aktif…" : "Coba di Kamera AR Langsung"}
+                        </button>
+                        <Link
+                          to="/studio"
+                          className="dg-btn-outline w-100 mt-2 text-decoration-none"
+                          style={{ height: 42 }}
+                        >
+                          Edit Lanjut di Studio AR 3D ↗
+                        </Link>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()
+            )}
           </div>
         </div>
       )}
 
       {/* BUILDER & MAYAR CHECKOUT MODAL ("Pakai") */}
-      {builderGift && (
+      {builderEntry && (
         <div
           className="dg-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={`Buat ${builderGift.title}`}
+          aria-label={`Buat ${builderEntry.kind === "digital" ? builderEntry.gift.title : builderEntry.item.title}`}
           onClick={(e) => {
-            if (e.target === e.currentTarget && !bSubmitting) setBuilderGift(null);
+            if (e.target === e.currentTarget && !bSubmitting) setBuilderEntry(null);
           }}
         >
           <div className="dg-modal" style={{ maxWidth: 840 }}>
             <div className="dg-modal-head">
               <div>
-                <h2 className="dg-modal-title">Buat {builderGift.title}</h2>
+                <h2 className="dg-modal-title">
+                  Buat {builderEntry.kind === "digital" ? builderEntry.gift.title : builderEntry.item.title}
+                </h2>
                 <p className="dg-modal-sub">
-                  {formatIdr(builderGift.price)} · {builderGift.durationLabel}
+                  {formatIdr(builderEntry.kind === "digital" ? builderEntry.gift.price : builderEntry.item.price)}
+                  {builderEntry.kind === "digital" ? ` · ${builderEntry.gift.durationLabel}` : " · Produk AR 3D Bingkay AR"}
                 </p>
               </div>
               <button
                 type="button"
                 className="dg-modal-close"
                 aria-label="Tutup"
-                onClick={() => setBuilderGift(null)}
+                onClick={() => setBuilderEntry(null)}
               >
                 ×
               </button>
@@ -677,22 +971,64 @@ export function DigitalGiftsCatalogPage() {
 
             <div className="dg-modal-grid">
               <div>
-                <DigitalGiftPreviewPhone
-                  gift={builderGift}
-                  recipient={bRecipient}
-                  sender={bSender}
-                  message={bMessage}
-                  themeBg={activeTheme?.bg}
-                  themeAccent={activeTheme?.accent}
-                />
+                {builderEntry.kind === "digital" ? (
+                  <DigitalGiftPreviewPhone
+                    gift={builderEntry.gift}
+                    recipient={bRecipient}
+                    sender={bSender}
+                    message={bMessage}
+                    themeBg={activeDigitalTheme?.bg}
+                    themeAccent={activeDigitalTheme?.accent}
+                  />
+                ) : (
+                  (() => {
+                    const preset = getPreset(builderEntry.item.demo_key);
+                    const meta = getCardInteractionMeta(preset.key);
+                    return (
+                      <div className="dg-phone-frame p-0" style={{ background: "#16221e", overflow: "hidden" }}>
+                        <div style={{ width: "100%", height: 400, position: "relative" }}>
+                          <Studio3dPreview
+                            design={{
+                              presetKey: preset.key,
+                              ornamentKey: preset.key,
+                              recipient: bRecipient || "Sahabat Spesial",
+                              message: bMessage || preset.defaultMessage,
+                              footerText: `Dari ${bSender || "Bingkay AR"}`,
+                              paperColor: preset.theme.paper,
+                              inkColor: preset.theme.ink,
+                              revealLocked: true,
+                            }}
+                            opened={arPreviewOpened}
+                            onToggleOpen={() => toggleArPreviewInteraction(preset.key)}
+                            autoRotate={false}
+                            backdrop="dark"
+                            resetSignal={0}
+                          />
+                        </div>
+                        <div className="p-2 bg-white border-top">
+                          <button
+                            type="button"
+                            className="dg-btn-primary w-100"
+                            style={{ height: 36, fontSize: 12.5 }}
+                            onClick={() => toggleArPreviewInteraction(preset.key)}
+                          >
+                            {arPreviewOpened ? meta.resetLabel : meta.actionLabel}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()
+                )}
                 <div className="dg-phone-caption">Pratinjau langsung berubah saat kamu edit</div>
               </div>
 
               <div>
                 {bCreatedOrder ? (
                   <div className="bg-light border rounded-4 p-4">
-                    <div className="badge text-bg-success mb-2">Kado Digital Siap Dibagikan</div>
-                    <h3 className="h5 fw-bold mb-1">{builderGift.title} untuk {bCreatedOrder.recipient}</h3>
+                    <div className="badge text-bg-success mb-2">Kado Siap Dibagikan</div>
+                    <h3 className="h5 fw-bold mb-1">
+                      {bCreatedOrder.title} untuk {bCreatedOrder.recipient}
+                    </h3>
                     <p className="small text-secondary mb-3">
                       Invoice <span className="font-mono-num">{bCreatedOrder.invoice}</span> berhasil dibuat via {bCreatedOrder.method}.
                     </p>
@@ -716,7 +1052,7 @@ export function DigitalGiftsCatalogPage() {
                         type="button"
                         className="dg-btn-outline px-4"
                         onClick={() => {
-                          setBuilderGift(null);
+                          setBuilderEntry(null);
                           setSection("gift-saya");
                         }}
                       >
@@ -749,22 +1085,24 @@ export function DigitalGiftsCatalogPage() {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="form-label small fw-semibold mb-1">Tema Warna</label>
-                      <div className="dg-swatches">
-                        {builderGift.themes.map((t, idx) => (
-                          <button
-                            key={t.id}
-                            type="button"
-                            className={`dg-swatch ${bThemeIdx === idx ? "active" : ""}`}
-                            onClick={() => setBThemeIdx(idx)}
-                          >
-                            <span className="dg-swatch-dot" style={{ background: t.accent }} />
-                            <span>{t.name}</span>
-                          </button>
-                        ))}
+                    {builderEntry.kind === "digital" && (
+                      <div>
+                        <label className="form-label small fw-semibold mb-1">Tema Warna</label>
+                        <div className="dg-swatches">
+                          {builderEntry.gift.themes.map((t, idx) => (
+                            <button
+                              key={t.id}
+                              type="button"
+                              className={`dg-swatch ${bThemeIdx === idx ? "active" : ""}`}
+                              onClick={() => setBThemeIdx(idx)}
+                            >
+                              <span className="dg-swatch-dot" style={{ background: t.accent }} />
+                              <span>{t.name}</span>
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div>
                       <label className="form-label small fw-semibold mb-1">Pesan / Surat Personal</label>
@@ -807,7 +1145,11 @@ export function DigitalGiftsCatalogPage() {
                     <button type="submit" className="dg-cta-full" disabled={bSubmitting}>
                       {bSubmitting
                         ? "Menyimpan kado…"
-                        : `Simpan & Lanjut Mayar · ${formatIdr(builderGift.price)}`}
+                        : `Simpan & Lanjut Mayar · ${formatIdr(
+                            builderEntry.kind === "digital"
+                              ? builderEntry.gift.price
+                              : builderEntry.item.price
+                          )}`}
                     </button>
                   </form>
                 )}
@@ -831,17 +1173,17 @@ export function DigitalGiftsCatalogPage() {
           <div className="dg-modal" style={{ maxWidth: 520 }}>
             <div className="dg-modal-head">
               <div>
-                <h2 className="dg-modal-title">Panduan Digital Gift</h2>
-                <p className="dg-modal-sub">Cara bikin &amp; kirim kado digital di Bingkay AR</p>
+                <h2 className="dg-modal-title">Panduan Digital Gift &amp; AR</h2>
+                <p className="dg-modal-sub">Cara bikin &amp; kirim kado di Bingkay AR</p>
               </div>
               <button type="button" className="dg-modal-close" aria-label="Tutup" onClick={() => setGuideOpen(false)}>
                 ×
               </button>
             </div>
             <ol className="dg-feature-list mb-3">
-              <li>Pilih salah satu dari 8 format kado digital di katalog (bisa klik <strong>Contoh</strong> untuk mencoba interaksi live-nya).</li>
-              <li>Klik <strong>Pakai</strong> untuk mengisi nama penerima, pesan, dan tema warna sesuai keinginanmu.</li>
-              <li>Selesaikan pembayaran sekali bayar via Mayar untuk mendapatkan tautan unik yang aktif hingga 3–6 bulan dan bisa diedit kapan saja.</li>
+              <li>Pilih dari 8 format Digital Gift atau 8 produk <strong>AR Gift 3D</strong> Bingkay AR yang sudah tersedia.</li>
+              <li>Klik <strong>Contoh</strong> untuk mencoba pratinjau interaktif (termasuk model 3D GLB &amp; kamera AR langsung).</li>
+              <li>Klik <strong>Pakai</strong> untuk mengisi nama penerima, pesan, dan lanjut pembayaran via Mayar.</li>
             </ol>
             <button type="button" className="dg-cta-full" onClick={() => setGuideOpen(false)}>
               Siap, Mengerti
