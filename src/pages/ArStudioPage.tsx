@@ -370,19 +370,19 @@ export function ArStudioPage() {
   };
 
   return (
-    <div className="min-vh-100 d-flex flex-column" style={{ background: "#f4f7f6" }}>
+    <div className="min-vh-100 d-flex flex-column" style={{ background: "#fbf9f5" }}>
       {/* TOP BAR */}
-      <header className="bg-white border-bottom sticky-top" style={{ zIndex: 1020 }}>
+      <header className="site-header sticky-top" style={{ zIndex: 1020 }}>
         <div className="container-fluid px-3 px-lg-4 py-2 d-flex align-items-center justify-content-between gap-2 flex-wrap">
           <div className="d-flex align-items-center gap-2 gap-sm-3">
-            <Link to="/" className="btn btn-outline-clean btn-sm px-2 px-sm-3">
+            <Link to="/" className="btn btn-outline-clean btn-sm px-3">
               ← Beranda
             </Link>
             <div className="d-flex align-items-center gap-2">
               <span className="brand-wordmark">Bingkay AR</span>
               <span
                 className="badge rounded-pill"
-                style={{ background: "rgba(26, 93, 87, 0.12)", color: "#1A5D57", fontWeight: 600 }}
+                style={{ background: "#e7f2ee", color: "#286b5b", fontWeight: 600 }}
               >
                 Studio AR 3D
               </span>
@@ -391,6 +391,9 @@ export function ArStudioPage() {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-wrap">
+            <Link to="/digital-gifts" className="btn btn-outline-clean btn-sm">
+              Digital Gift
+            </Link>
             <button type="button" className="btn btn-outline-clean btn-sm" onClick={handleReset}>
               Reset
             </button>
@@ -402,7 +405,7 @@ export function ArStudioPage() {
             </button>
             <button
               type="button"
-              className="btn btn-outline-dark btn-sm"
+              className="btn btn-outline-clean btn-sm"
               disabled={arRunning}
               onClick={() => void arStageRef.current?.start()}
             >
@@ -420,7 +423,7 @@ export function ArStudioPage() {
         <div className="row g-3 align-items-stretch">
           {/* LEFT INSPECTOR */}
           <div className="col-lg-4 col-xl-4 d-flex flex-column">
-            <div className="bg-white border rounded-4 p-3 shadow-sm flex-grow-1 d-flex flex-column">
+            <div className="panel-surface p-3 flex-grow-1 d-flex flex-column">
               {/* Tabs */}
               <div className="d-grid gap-1 mb-3" style={{ gridTemplateColumns: "repeat(5, 1fr)" }} role="tablist">
                 {(
@@ -437,8 +440,8 @@ export function ArStudioPage() {
                     type="button"
                     role="tab"
                     aria-selected={activeTab === tab.id}
-                    className={`btn btn-sm px-1 ${activeTab === tab.id ? "btn-accent" : "btn-light text-secondary"}`}
-                    style={{ fontWeight: 600, fontSize: 12 }}
+                    className={`btn btn-sm px-1 rounded-pill ${activeTab === tab.id ? "btn-accent" : "btn-outline-clean"}`}
+                    style={{ fontWeight: 600, fontSize: 12, minHeight: 34 }}
                     onClick={() => setActiveTab(tab.id)}
                   >
                     {tab.label}

@@ -1,14 +1,15 @@
-/* Scoped dashboard layout & responsive utilities (does not override landing.css theme) */
+/* Unified Abadikan-clean Dashboard Shell in Bingkay AR palette */
 .app-shell {
   min-height: 100vh;
   display: flex;
-  background-color: #f8fafc;
+  background-color: #fbf9f5;
+  color: #202d28;
 }
 
 .sidebar {
-  width: 256px;
-  background-color: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  width: 236px;
+  background-color: #f3efe7;
+  border-right: 1px solid #e6e0d5;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -18,43 +19,51 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65rem 0.9rem;
-  border-radius: 0.5rem;
-  color: #475569;
+  padding: 0.58rem 0.85rem;
+  border-radius: 10px;
+  color: #56655e;
+  font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
   width: 100%;
   text-align: left;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
 }
 
 .sidebar-link:hover {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: rgba(40, 107, 91, 0.08);
+  color: #202d28;
 }
 
 .sidebar-link.active {
-  background-color: #f0fdfa;
-  color: #1A5D57;
+  background-color: #ffffff;
+  border-color: #e6e0d5;
+  color: #202d28;
   font-weight: 600;
 }
 
 .topbar {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  background-color: rgba(251, 249, 245, 0.94);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e6e0d5;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .mobile-tab-strip {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.45rem;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  padding: 0.5rem 0.75rem;
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 0.55rem 0.75rem;
+  background: #fbf9f5;
+  border-bottom: 1px solid #e6e0d5;
 }
 
 .mobile-tab-strip::-webkit-scrollbar {
@@ -64,19 +73,26 @@
 .mobile-tab-strip .btn {
   white-space: nowrap;
   flex-shrink: 0;
+  border-radius: 9999px;
 }
 
 .panel-surface {
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 0.75rem;
+  border: 1px solid #e6e0d5;
+  border-radius: 15px;
+  box-shadow: none;
+}
+
+.app-shell .table {
+  color: #202d28;
 }
 
 .app-shell .table th {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
-  border-bottom: 1px solid #e2e8f0;
+  color: #748078;
+  background-color: #fbf9f5;
+  border-bottom: 1px solid #e6e0d5;
   padding: 0.75rem 1rem;
   white-space: nowrap;
 }
@@ -84,16 +100,27 @@
 .app-shell .table td {
   padding: 0.85rem 1rem;
   vertical-align: middle;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f0ece3;
+}
+
+.app-shell .modal-content {
+  border-radius: 20px;
+  border: 1px solid #e6e0d5;
+  background-color: #ffffff;
+}
+
+.app-shell .modal-header,
+.app-shell .modal-footer {
+  border-color: #e6e0d5 !important;
 }
 
 .status-text-paid {
-  color: #16a34a;
+  color: #286b5b;
   font-weight: 600;
 }
 
 .status-text-pending {
-  color: #d97706;
+  color: #b45309;
   font-weight: 600;
 }
 

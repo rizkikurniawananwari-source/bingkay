@@ -24,11 +24,12 @@ export function CardViewerPage() {
   }, [slug]);
 
   return (
-    <div className="min-vh-100 d-flex flex-column bg-light">
+    <div className="min-vh-100 d-flex flex-column" style={{ background: "#fbf9f5" }}>
       <header className="site-header sticky-top">
-        <div className="container py-3 d-flex justify-content-between align-items-center">
+        <div className="container py-2 d-flex justify-content-between align-items-center">
           <Link to="/" className="brand-wordmark">Bingkay AR</Link>
           <div className="d-flex gap-2">
+            <Link to="/digital-gifts" className="btn btn-outline-clean btn-sm">Digital Gift</Link>
             <Link to="/customer" className="btn btn-outline-clean btn-sm">Panel Pelanggan</Link>
           </div>
         </div>

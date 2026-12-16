@@ -79,16 +79,16 @@
         border-bottom-color: var(--accent);
       }
 
-      /* Buttons (Mobile-first >= 44px tap targets) */
+      /* Buttons (Abadikan-clean pill geometry) */
       .btn-accent {
         background-color: var(--accent);
         color: #ffffff;
         border: 1px solid var(--accent);
         font-weight: 600;
-        font-size: 0.925rem;
-        padding: 0.65rem 1.25rem;
-        min-height: 44px;
-        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        padding: 0.6rem 1.3rem;
+        min-height: 42px;
+        border-radius: 9999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -109,10 +109,10 @@
         color: var(--ink-primary);
         border: 1px solid var(--border-hairline);
         font-weight: 600;
-        font-size: 0.925rem;
-        padding: 0.65rem 1.25rem;
-        min-height: 44px;
-        border-radius: 0.75rem;
+        font-size: 0.875rem;
+        padding: 0.6rem 1.3rem;
+        min-height: 42px;
+        border-radius: 9999px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -124,14 +124,36 @@
       .btn-outline-clean:hover,
       .btn-outline-clean:focus-visible {
         background-color: var(--bg-subtle);
-        border-color: #cbd5e1;
+        border-color: var(--accent);
         color: var(--ink-primary);
       }
 
       .btn-sm.btn-accent,
       .btn-sm.btn-outline-clean {
-        min-height: 40px;
+        min-height: 36px;
+        padding: 0.4rem 1rem;
+        font-size: 0.825rem;
         white-space: nowrap;
+      }
+
+      /* Clean warm form inputs globally */
+      .form-control,
+      .form-select {
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        background-color: #ffffff;
+        color: var(--ink-primary);
+        font-size: 0.9rem;
+      }
+
+      .form-control:focus,
+      .form-select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(40, 107, 91, 0.14);
+      }
+
+      input[type="search"].form-control {
+        border-radius: 9999px;
       }
 
       /* Mobile-first Section Rhythm */
@@ -154,21 +176,21 @@
       .hairline-card {
         background-color: #ffffff;
         border: 1px solid var(--border-hairline);
-        border-radius: 1rem;
-        box-shadow: 0 12px 32px -28px rgba(32, 45, 40, 0.42);
-        transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-          transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 15px;
+        box-shadow: none;
+        transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .hairline-card:hover {
-        border-color: #c9bda9;
+        border-color: var(--accent);
       }
 
       @media (hover: hover) and (pointer: fine) {
         .catalog-card:hover {
-          transform: translateY(-3px);
-          border-color: #c9bda9;
-          box-shadow: 0 18px 36px -26px rgba(32, 45, 40, 0.5);
+          transform: translateY(-2px);
+          border-color: var(--accent);
+          box-shadow: none;
         }
       }
 
@@ -202,7 +224,7 @@
       }
 
       .hero-actions .btn {
-        border-radius: 0.75rem;
+        border-radius: 9999px;
       }
 
       .hero-benefits {
@@ -276,19 +298,19 @@
         background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
       }
 
-      /* Filter Segmented Controls (Mobile Horizontal Scroll + Desktop Wrap) */
+      /* Filter Pill Chips (Abadikan-style clean wrapping pills) */
       .filter-bar {
-        display: inline-flex;
+        display: flex;
         max-width: 100%;
         overflow-x: auto;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        gap: 0.35rem;
-        padding: 0.35rem;
-        background-color: #eee9df;
-        border: 1px solid transparent;
-        border-radius: 999px;
+        gap: 0.5rem;
+        padding: 0;
+        background-color: transparent;
+        border: 0;
+        border-radius: 0;
       }
 
       .filter-bar::-webkit-scrollbar {
@@ -296,27 +318,29 @@
       }
 
       .filter-btn {
-        border: none;
-        background: transparent;
+        border: 1px solid var(--border-hairline);
+        background: #ffffff;
         color: var(--ink-secondary);
-        font-size: 0.85rem;
-        font-weight: 600;
-        padding: 0.5rem 0.9rem;
-        min-height: 40px;
-        border-radius: 999px;
+        font-size: 0.825rem;
+        font-weight: 500;
+        padding: 0.45rem 1rem;
+        min-height: 36px;
+        border-radius: 9999px;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: background-color 150ms ease, color 150ms ease;
+        transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
       }
 
       .filter-btn:hover {
+        border-color: var(--accent);
         color: var(--ink-primary);
       }
 
       .filter-btn.active {
-        background-color: #ffffff;
-        color: var(--accent);
-        box-shadow: 0 2px 8px rgba(32, 45, 40, 0.09);
+        background-color: var(--ink-primary);
+        border-color: var(--ink-primary);
+        color: #ffffff;
+        box-shadow: none;
       }
 
       /* =========================================================
@@ -386,19 +410,18 @@
         flex-direction: column;
         background-color: #ffffff;
         border: 1px solid var(--border-hairline);
-        border-radius: 16px;
+        border-radius: 15px;
         overflow: hidden;
-        box-shadow: 0 10px 28px -24px rgba(32, 45, 40, 0.42);
-        transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
-          transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-          box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: none;
+        transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+          transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      /* Kotak Visual Atas: Seragam 160px untuk semua 8 kartu */
+      /* Kotak Visual Atas: Warm Alabaster */
       .catalog-visual {
-        height: 160px;
+        height: 164px;
         flex-shrink: 0;
-        background: linear-gradient(145deg, #f3f4f6 0%, #eaedf0 100%);
+        background: linear-gradient(145deg, #f6f2ea 0%, #eee7db 100%);
         border-bottom: 1px solid var(--border-hairline);
         display: flex;
         align-items: center;
@@ -503,55 +526,55 @@
 
       .catalog-actions {
         display: grid;
-        grid-template-columns: auto 1fr;
+        grid-template-columns: 1fr 1fr;
         gap: 0.5rem;
       }
 
       .btn-catalog-outline {
         background-color: #ffffff;
-        color: #1A5D57;
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        font-size: 0.825rem;
+        color: var(--ink-primary);
+        border: 1px solid #d5cdc0;
+        border-radius: 9999px;
+        font-size: 0.84rem;
         font-weight: 600;
-        min-height: 40px;
-        padding: 0.45rem 0.85rem;
+        min-height: 38px;
+        padding: 0.4rem 0.85rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         text-decoration: none;
         white-space: nowrap;
-        transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+        transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
       }
 
       .btn-catalog-outline:hover,
       .btn-catalog-outline:focus-visible {
-        background-color: #f0fdfa;
-        border-color: #1A5D57;
-        color: #1A5D57;
+        background-color: var(--bg-subtle);
+        border-color: var(--accent);
+        color: var(--ink-primary);
       }
 
       .btn-catalog-primary {
-        background-color: #1A5D57;
+        background-color: var(--accent);
         color: #ffffff;
-        border: 1px solid #1A5D57;
-        border-radius: 10px;
-        font-size: 0.825rem;
+        border: 1px solid var(--accent);
+        border-radius: 9999px;
+        font-size: 0.84rem;
         font-weight: 600;
-        min-height: 40px;
-        padding: 0.45rem 0.65rem;
+        min-height: 38px;
+        padding: 0.4rem 0.85rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         white-space: nowrap;
         cursor: pointer;
-        transition: background-color 160ms ease, border-color 160ms ease;
+        transition: background-color 150ms ease, border-color 150ms ease;
       }
 
       .btn-catalog-primary:hover,
       .btn-catalog-primary:focus-visible {
-        background-color: #144843;
-        border-color: #144843;
+        background-color: var(--accent-hover);
+        border-color: var(--accent-hover);
         color: #ffffff;
       }
 

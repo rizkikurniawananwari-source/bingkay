@@ -112,7 +112,9 @@ export function CustomerDashboardPage() {
             <span>Riwayat Tagihan Mayar</span>
           </button>
         </nav>
-        <div className="pt-3 border-top d-flex flex-column gap-2">
+        <div className="pt-3 border-top d-flex flex-column gap-1">
+          <Link to="/digital-gifts" className="sidebar-link">Katalog Digital Gift</Link>
+          <Link to="/studio" className="sidebar-link">Studio AR 3D</Link>
           <Link to="/" className="sidebar-link">Kembali ke Landing Page</Link>
           <Link to="/admin" className="sidebar-link">Buka Panel Admin</Link>
         </div>

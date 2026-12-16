@@ -108,7 +108,9 @@ export function AdminDashboardPage() {
             <span>Pengaturan Mayar &amp; Toko</span>
           </button>
         </nav>
-        <div className="pt-3 border-top d-flex flex-column gap-2">
+        <div className="pt-3 border-top d-flex flex-column gap-1">
+          <Link to="/digital-gifts" className="sidebar-link">Katalog Digital Gift</Link>
+          <Link to="/studio" className="sidebar-link">Studio AR 3D</Link>
           <Link to="/" className="sidebar-link">Lihat Landing Page</Link>
           <Link to="/customer" className="sidebar-link">Lihat Panel Pelanggan</Link>
         </div>

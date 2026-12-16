@@ -119,6 +119,7 @@ export function LandingPage() {
 
             <nav className="d-none d-lg-flex align-items-center gap-4" aria-label="Navigasi utama">
               <a href="#katalog" className="nav-link-clean">Katalog</a>
+              <Link to="/digital-gifts" className="nav-link-clean">Digital Gift</Link>
               <Link to="/studio" className="nav-link-clean">Studio AR</Link>
               <a href="./reveal-date/" className="nav-link-clean">Reveal Date</a>
               <a href="#simulasi-ar" className="nav-link-clean">Coba Demo</a>
@@ -148,6 +149,7 @@ export function LandingPage() {
             <div className="d-lg-none mt-3 pt-3 border-top">
               <div className="d-flex flex-column gap-2">
                 <a href="#katalog" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Katalog</a>
+                <Link to="/digital-gifts" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Digital Gift</Link>
                 <Link to="/studio" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Studio AR</Link>
                 <a href="./reveal-date/" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Reveal Date</a>
                 <a href="#simulasi-ar" className="nav-link-clean py-1" onClick={() => setMobileMenuOpen(false)}>Coba Demo</a>
@@ -301,6 +303,28 @@ export function LandingPage() {
                 ))}
               </div>
             )}
+          </div>
+        </section>
+
+        {/* LAYANAN DIGITAL GIFT KATALOG */}
+        <section id="digital-gift" className="section-spaced section-subtle">
+          <div className="container">
+            <div className="row align-items-center g-4">
+              <div className="col-lg-7">
+                <p className="meta-line mb-2">KATALOG INTERAKTIF · 8 FORMAT DIGITAL GIFT</p>
+                <h2 className="font-display section-title mb-3">Mau ngasih kado apa? Coba Katalog Digital Gift</h2>
+                <p className="text-secondary mb-0">
+                  Pilih dari 8 kado digital interaktif: Ujian Sayang, Interactive Gift, Buket Digital, ScrapMemo,
+                  Couple Receipt, Memory Map, Our Wrapped, dan Songs For You. Bisa klik contoh live langsung
+                  seperti penerima sebelum bikin!
+                </p>
+              </div>
+              <div className="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
+                <Link className="btn btn-accent btn-lg px-4" to="/digital-gifts">Buka Katalog Digital Gift</Link>
+                <Link className="btn btn-outline-clean btn-lg px-4" to="/digital-gifts?catalog=ujian-sayang">Coba Contoh Live</Link>
+              </div>
+            </div>
+            <p className="meta-line mt-3 mb-0">Bayar sekali per gift · aktif 3 bulan · bisa diedit kapan aja selama aktif.</p>
           </div>
         </section>
 
