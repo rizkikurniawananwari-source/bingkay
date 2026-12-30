@@ -5,7 +5,7 @@
       name: "Interactive Gift",
       price: 38000,
       kicker: "INTERACTIVE GIFT · MULTI-LAYAR AR",
-      title: "Untuk Dinda",
+      title: "Untuk Yuliana",
       message: "Ada kejutan kecil buat kamu. Masukkan PIN rahasia kita lalu buka kartunya ya!",
       sender: "Dari: Pengirim Spesial",
       effect: "confetti",

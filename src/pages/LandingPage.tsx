@@ -119,7 +119,7 @@ export function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Hero interactive slug & 5-step demo
-  const [heroSlug, setHeroSlug] = useState("untuk-dinda");
+  const [heroSlug, setHeroSlug] = useState("untuk-yuliana");
   const [heroStep, setHeroStep] = useState(1);
 
   // Catalog state
@@ -133,7 +133,7 @@ export function LandingPage() {
   const [demoKey, setDemoKey] = useState<DemoKey>(
     initialDemo in AR_PRESETS ? initialDemo : "interactive"
   );
-  const [demoRecipient, setDemoRecipient] = useState("Dinda");
+  const [demoRecipient, setDemoRecipient] = useState("Yuliana");
   const [demoMessage, setDemoMessage] = useState(getPreset(initialDemo).defaultMessage);
   const [arRunning, setArRunning] = useState(false);
   const arStageRef = useRef<ArCardStageHandle>(null);
@@ -152,7 +152,7 @@ export function LandingPage() {
   const [buyerName, setBuyerName] = useState("");
   const [buyerWhatsapp, setBuyerWhatsapp] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
-  const [modalRecipient, setModalRecipient] = useState("Dinda");
+  const [modalRecipient, setModalRecipient] = useState("Yuliana");
   const [modalMessage, setModalMessage] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("QRIS Mayar");
   const [submittingOrder, setSubmittingOrder] = useState(false);
@@ -313,7 +313,7 @@ export function LandingPage() {
                 className="ab-slug-input"
                 value={heroSlug}
                 onChange={(e) => setHeroSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
-                placeholder="untuk-dinda"
+                placeholder="untuk-yuliana"
                 aria-label="Slug kartu AR"
               />
               <button type="submit" className="ab-slug-submit">
@@ -348,7 +348,7 @@ export function LandingPage() {
                 <div className="d-flex align-items-center gap-2">
                   <span className="fw-bold text-dark">Bingkay AR</span>
                   <span>/</span>
-                  <span className="font-mono-num text-primary">bingkay.ar/{heroSlug || "untuk-dinda"}</span>
+                  <span className="font-mono-num text-primary">bingkay.ar/{heroSlug || "untuk-yuliana"}</span>
                 </div>
                 <span className="badge rounded-pill" style={{ background: "#eff6ff", color: "#2563eb" }}>
                   {activeHeroStep.badge}
@@ -375,7 +375,7 @@ export function LandingPage() {
                   <div className="bg-white border rounded-3 p-3">
                     <div className="small fw-bold text-primary mb-1">Interactive Gift AR · 3D Ready</div>
                     <div className="fw-bold mb-1">
-                      Untuk {(heroSlug || "untuk-dinda").replace(/^untuk-/, "").replace(/-/g, " ") || "Sahabat"}
+                      Untuk {(heroSlug || "untuk-yuliana").replace(/^untuk-/, "").replace(/-/g, " ") || "Sahabat"}
                     </div>
                     <div className="small text-secondary mb-2">
                       Ketuk objek 3D di kamera AR untuk membuka ucapan &amp; kejutan spesialmu!

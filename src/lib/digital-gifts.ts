@@ -157,7 +157,7 @@ export const DIGITAL_GIFTS: DigitalGiftItem[] = [
     customizableItems: ["Steps", "Asset", "Config"],
     templateSummary: "5 template teks · 6 tema warna",
     demoKey: "interactive",
-    defaultRecipient: "Dinda",
+    defaultRecipient: "Yuliana",
     defaultSender: "Arga",
     defaultMessage:
       "Selamat ya udah berhasil nebak PIN-nya! Terima kasih sudah selalu bikin hari-hariku jauh lebih hangat.",

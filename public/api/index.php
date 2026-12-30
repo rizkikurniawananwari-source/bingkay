@@ -339,7 +339,7 @@ function initSchemaAndSeed(PDO $pdo): void
     if ($orderCount === 0) {
         $now = gmdate('c');
         $orders = [
-            ['MYR-KRT-840192', 'lagu-kita-dinda', 'Songs For You AR', 'songs', 38000, 'Rania Putri', '0812-3456-7890', 'rania@example.com', 'Dinda', 'Setiap lagu di album ini selalu mengingatkan aku sama cerita kita berdua.', 'Akustik Hangat (Default)', 'QRIS Mayar', 'active', 16],
+            ['MYR-KRT-840192', 'lagu-kita-yuliana', 'Songs For You AR', 'songs', 38000, 'Rania Putri', '0812-3456-7890', 'rania@example.com', 'Yuliana', 'Setiap lagu di album ini selalu mengingatkan aku sama cerita kita berdua.', 'Akustik Hangat (Default)', 'QRIS Mayar', 'active', 16],
             ['MYR-KRT-840215', 'ultah-ibu', 'Interactive Gift AR', 'interactive', 38000, 'Nadia Kusuma', '0813-9988-1122', 'nadia@example.com', 'Ibu Tersayang', 'Selamat ulang tahun Ibu! Masukkan PIN tanggal lahir Ibu untuk membuka kejutan 3D ini.', 'Piano Lembut Keluarga', 'E-Wallet OVO', 'active', 42],
             ['MYR-KRT-840288', 'dapur-kue-hampers', 'Narra — Klasik & Festive AR', 'festive', 199000, 'Hendra Wijaya', '0856-7711-2233', 'hendra@example.com', 'Pelanggan Dapur Kue', 'Terima kasih telah mempercayakan momen spesial Anda bersama hampers kami.', 'Akustik Hangat (Default)', 'Virtual Account BCA', 'active', 11],
             ['MYR-KRT-840310', 'wisuda-pratama', 'Narra — Graduation AR', 'graduation', 35000, 'Budi Santoso', '0819-3344-5566', 'budi@example.com', 'Adik Pratama', 'Selamat atas kelulusannya! Semoga ilmunya membawa manfaat dan sukses selalu.', 'Instrumen Ceria Ulang Tahun', 'QRIS Mayar', 'pending', 0],

@@ -711,7 +711,7 @@ export function ArStudioPage() {
                       maxLength={42}
                       value={design.recipient}
                       onChange={(e) => setDesign((prev) => ({ ...prev, recipient: e.target.value }))}
-                      placeholder="Misal: Dinda"
+                      placeholder="Misal: Yuliana"
                     />
                   </div>
 
